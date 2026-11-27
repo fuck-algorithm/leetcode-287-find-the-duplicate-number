@@ -184,12 +184,12 @@ function renderValueRangeFrame(svg: d3.Selection<SVGSVGElement, unknown, null, u
   const zoneWidth = Math.max(8, (range.high - range.low) * barWidth / Math.max(1, maxValue - 1));
   layer.selectAll<SVGRectElement, string>('.candidate-zone').data(['zone']).join('rect').attr('class', 'candidate-zone').attr('x', zoneX).attr('y', barY - 14).attr('width', zoneWidth).attr('height', 28).attr('rx', 8);
   const midX = barX + (range.mid - 1) * barWidth / Math.max(1, maxValue - 1);
-  layer.selectAll<SVGLineElement, number>('.mid-marker').data(range.mid ? [range.mid] : []).join('line').attr('class', 'mid-marker').attr('x1', midX).attr('x2', midX).attr('y1', barY - 50).attr('y2', barY + 48);
-  layer.selectAll<SVGTextElement, number>('.mid-label').data(range.mid ? [range.mid] : []).join('text').attr('class', 'mid-label').attr('x', midX).attr('y', barY - 58).attr('text-anchor', 'middle').text((value) => `mid = ${value}`);
-  const candidates = nums.map((value, index) => ({ value, index })).filter((item) => item.value <= range.mid);
+  layer.selectAll<SVGLineElement, number>('.mid-marker').data(range.mid && range.decision !== 'init' ? [range.mid] : []).join('line').attr('class', 'mid-marker').attr('x1', midX).attr('x2', midX).attr('y1', barY - 50).attr('y2', barY + 48);
+  layer.selectAll<SVGTextElement, number>('.mid-label').data(range.mid && range.decision !== 'init' ? [range.mid] : []).join('text').attr('class', 'mid-label').attr('x', midX).attr('y', barY - 58).attr('text-anchor', 'middle').text((value) => `mid = ${value}`);
+  const candidates = nums.map((value, index) => ({ value, index })).filter((item) => range.decision !== 'init' && item.value <= range.mid);
   const dots = layer.selectAll<SVGCircleElement, (typeof candidates)[number]>('.count-dot').data(candidates, (d) => String(d.index)).join('circle').attr('class', 'count-dot').attr('cx', (d) => barX + (d.value - 1) * barWidth / Math.max(1, maxValue - 1)).attr('cy', (_, index) => barY - 30 - (index % 4) * 12).attr('r', 5).attr('data-index', (d) => d.index);
   dots.attr('fill', (d) => d.value === range.mid && range.decision === 'found' ? '#2b9c70' : '#dda944');
-  layer.selectAll<SVGTextElement, string>('.count-label').data([`count(values ≤ ${range.mid}) = ${range.count} · ${range.count > range.mid ? `count > mid，答案在左半区 [${range.low}, ${range.mid}]` : `count ≤ mid，答案在右半区 [${range.low}, ${range.high}]`}`], (d) => d).join('text').attr('class', 'count-label').attr('x', 120).attr('y', 390).text((d) => d);
+  layer.selectAll<SVGTextElement, string>('.count-label').data([range.decision === 'init' ? '先观察候选范围；下一步才计算 mid 并扫描数组' : `count(values ≤ ${range.mid}) = ${range.count} · ${range.count > range.mid ? `count > mid，答案在左半区 [${range.low}, ${range.mid}]` : `count ≤ mid，答案在右半区 [${range.low}, ${range.high}]`}`], (d) => d).join('text').attr('class', 'count-label').attr('x', 120).attr('y', 390).text((d) => d);
   layer.selectAll<SVGTextElement, string>('.range-input').data([`输入数组：[${nums.join(', ')}]`], (d) => d).join('text').attr('class', 'range-input').attr('x', 120).attr('y', 430).text((d) => d);
   layer.selectAll<SVGTextElement, number>('.range-result').data(state.foundDuplicate === undefined ? [] : [state.foundDuplicate]).join('text').attr('class', 'range-result').attr('x', 120).attr('y', 485).text((value) => `区间收敛：low = high = ${value}，重复数是 ${value}`);
 }

@@ -39,7 +39,7 @@ export function generateValueRangeSteps(nums: number[]): AlgorithmStep[] {
   let low = 1;
   let high = maxValue;
   const init = baseState();
-  init.valueRange = { low, high, mid: 0, count: 0, decision: 'left' };
+  init.valueRange = { low, high, mid: 0, count: 0, decision: 'init' };
   add('init', `重复数只能在 1 到 ${maxValue} 之间。我们不改数组，而是对“答案值域”二分，先检查整个区间 [${low}, ${high}]。`, `初始化值域 [${low}, ${high}]`, ['low', 'high'], init, [{ name: 'low', value: low, line: 3 }, { name: 'high', value: high, line: 4 }]);
 
   while (low < high) {

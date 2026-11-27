@@ -44,7 +44,7 @@ export interface CanvasState {
   highlightedIndices: number[];
   // 当前找到的重复数
   foundDuplicate?: number;
-  valueRange?: { low: number; high: number; mid: number; count: number; decision: 'left' | 'right' | 'found' };
+  valueRange?: { low: number; high: number; mid: number; count: number; decision: 'left' | 'right' | 'found' | 'init' };
 }
 
 // 数组元素
