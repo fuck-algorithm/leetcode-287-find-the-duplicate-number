@@ -6,9 +6,10 @@ import './Canvas.css';
 interface CanvasProps {
   currentStep: AlgorithmStep | null;
   nums: number[];
+  solution: 'floyd' | 'value-range';
 }
 
-const Canvas: React.FC<CanvasProps> = ({ currentStep, nums }) => {
+const Canvas: React.FC<CanvasProps> = ({ currentStep, nums, solution }) => {
   const svgRef = useRef<SVGSVGElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 800, height: 500 });
@@ -35,32 +36,33 @@ const Canvas: React.FC<CanvasProps> = ({ currentStep, nums }) => {
     const { positions } = getFunctionGraphPositions(nums);
     const graphXs = [...positions.values()].map(({ x }) => x);
     const graphYs = [...positions.values()].map(({ y }) => y + 190);
-    const minX = Math.min(140, ...graphXs) - 40;
-    const maxX = Math.max(140 + (nums.length - 1) * 84 + 50, ...graphXs) + 40;
-    const minY = 0;
-    const maxY = Math.max(154, ...graphYs) + 45;
-    const scale = Math.min(1, (dimensions.width - 48) / (maxX - minX), (dimensions.height - 90) / (maxY - minY));
+    const bounds = solution === 'floyd'
+      ? { minX: Math.min(140, ...graphXs) - 40, maxX: Math.max(140 + (nums.length - 1) * 84 + 50, ...graphXs) + 40, minY: 0, maxY: Math.max(154, ...graphYs) + 45 }
+      : { minX: 100, maxX: 900, minY: 220, maxY: 510 };
+    const scale = Math.min(1, (dimensions.width - 48) / (bounds.maxX - bounds.minX), (dimensions.height - 90) / (bounds.maxY - bounds.minY));
     const initialTransform = d3.zoomIdentity
-      .translate((dimensions.width - (maxX - minX) * scale) / 2 - minX * scale, (dimensions.height - (maxY - minY) * scale) / 2 - minY * scale)
+      .translate((dimensions.width - (bounds.maxX - bounds.minX) * scale) / 2 - bounds.minX * scale, (dimensions.height - (bounds.maxY - bounds.minY) * scale) / 2 - bounds.minY * scale)
       .scale(scale);
     svg.call(zoom.transform, initialTransform);
     return () => { svg.on('.zoom', null); };
-  }, [dimensions, nums]);
+  }, [dimensions, nums, solution]);
 
   useEffect(() => {
     if (!svgRef.current || !currentStep) return;
-    renderFrame(d3.select(svgRef.current), currentStep.canvasState, nums);
-  }, [currentStep, nums]);
+    if (solution === 'floyd') renderFrame(d3.select(svgRef.current), currentStep.canvasState, nums);
+    else renderValueRangeFrame(d3.select(svgRef.current), currentStep.canvasState, nums);
+  }, [currentStep, nums, solution]);
 
   return (
     <div className="canvas-container" ref={containerRef}>
       <div className="canvas-header">
-        <span className="canvas-title">怎么读：数组格子是数据；下方节点是下标；箭头 i → nums[i] 是下一步</span>
+        <span className="canvas-title">{solution === 'floyd' ? '怎么读：数组格子是数据；下方节点是下标；箭头 i → nums[i] 是下一步' : '值域二分：统计 ≤ mid 的元素个数，判断重复值在哪半区'}</span>
         <span className="canvas-hint">拖动平移 · 滚轮缩放</span>
       </div>
       <svg ref={svgRef} className="canvas-svg" viewBox={`0 0 ${dimensions.width} ${Math.max(0, dimensions.height - 36)}`}>
         <g className="canvas-content" clipPath="url(#canvas-clip)" transform={`translate(${transform.x}, ${transform.y}) scale(${transform.scale})`}>
           <defs><clipPath id="canvas-clip"><rect x="0" y="0" width={dimensions.width} height={Math.max(0, dimensions.height - 36)} /></clipPath><marker id="arrowhead" viewBox="0 -5 10 10" refX="8" refY="0" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,-5L10,0L0,5" fill="#89a69c" /></marker></defs>
+          <g className="range-layer" />
           <g className="array-layer" />
           <g className="region-layer" transform="translate(0, 190)" />
           <g className="edge-layer" transform="translate(0, 190)" />
@@ -75,25 +77,32 @@ const Canvas: React.FC<CanvasProps> = ({ currentStep, nums }) => {
           {currentStep?.canvasState.foundDuplicate !== undefined && <b className="result-badge">重复数 {currentStep.canvasState.foundDuplicate}</b>}
         </div>
         <p>{currentStep?.narration || '输入合法数组后开始演示。'}</p>
-        {currentStep?.canvasState.phase && <p className="phase-explainer">{phaseExplanation(currentStep.canvasState, nums)}</p>}
-        {currentStep && <div className="pointer-watch" aria-label="当前指针位置">
+        {solution === 'floyd' && currentStep?.canvasState.phase && <p className="phase-explainer">{phaseExplanation(currentStep.canvasState, nums)}</p>}
+        {solution === 'floyd' && currentStep && <div className="pointer-watch" aria-label="当前指针位置">
           {currentStep.canvasState.pointers.length ? currentStep.canvasState.pointers.map((pointer) => (
             <span key={pointer.name} style={{ color: pointer.color }}>
               <b>{pointer.label}</b> 当前下标 {pointer.targetIndex} · nums[{pointer.targetIndex}] = {nums[pointer.targetIndex]}
             </span>
           )) : <span>指针尚未移动：slow = 0，fast = 0</span>}
         </div>}
-        {currentStep?.canvasState.pointers.length ? <div className="movement-key">
+        {solution === 'floyd' && currentStep?.canvasState.pointers.length ? <div className="movement-key">
           {currentStep.canvasState.pointers.map((pointer) => (
             <span key={pointer.name} style={{ color: pointer.color }}><i />{pointer.label}</span>
           ))}
           <span><i className="edge-swatch" />nums[i] 指向下一节点</span>
         </div> : null}
         <div className="canvas-legend">
-          <span><i className="legend-current" />黄框：本步访问位置</span>
-          <span><i className="legend-cycle" />灰绿区：重复访问后形成的环</span>
-          <span><i className="legend-done" />绿节点：环入口 / 重复数</span>
-          <span className="canvas-metrics">节点 {currentStep?.canvasState.linkedListNodes.length ?? nums.length} · 指针 {currentStep?.canvasState.pointers.length ?? 0}</span>
+          {solution === 'floyd' ? <>
+            <span><i className="legend-current" />黄框：本步访问位置</span>
+            <span><i className="legend-cycle" />灰绿区：重复访问后形成的环</span>
+            <span><i className="legend-done" />绿节点：环入口 / 重复数</span>
+            <span className="canvas-metrics">节点 {currentStep?.canvasState.linkedListNodes.length ?? nums.length} · 指针 {currentStep?.canvasState.pointers.length ?? 0}</span>
+          </> : <>
+            <span><i className="legend-current" />黄框：当前二分 mid</span>
+            <span><i className="legend-cycle" />着色格：满足 value ≤ mid</span>
+            <span><i className="legend-done" />绿框：重复数</span>
+            <span className="canvas-metrics">本轮 count {currentStep?.canvasState.valueRange?.count ?? 0} / mid {currentStep?.canvasState.valueRange?.mid ?? '—'}</span>
+          </>}
         </div>
       </div>
     </div>
@@ -152,8 +161,43 @@ function operationLabel(step: AlgorithmStep): string {
   return '读取节点';
 }
 
+function renderValueRangeFrame(svg: d3.Selection<SVGSVGElement, unknown, null, undefined>, state: CanvasState, nums: number[]) {
+  const layer = svg.select<SVGGElement>('.range-layer');
+  const range = state.valueRange;
+  if (!range) return;
+  svg.selectAll('.array-layer, .region-layer, .edge-layer, .node-layer, .pointer-layer').style('visibility', 'hidden');
+  layer.style('visibility', 'visible');
+  layer.selectAll('*').interrupt();
+  const barX = 120; const barY = 300; const barWidth = 760; const maxValue = nums.length - 1;
+  layer.selectAll<SVGTextElement, string>('.range-caption').data(['答案不是数组下标，而是值域 [1, n] 中的一个数'], (d) => d).join('text').attr('class', 'range-caption').attr('x', 120).attr('y', 245).text((d) => d);
+  layer.selectAll<SVGTextElement, string>('.range-interval').data([`候选重复值：${range.low} 到 ${range.high}`], (d) => d).join('text').attr('class', 'range-interval').attr('x', 120).attr('y', 270).text((d) => d);
+  layer.selectAll<SVGLineElement, string>('.range-axis').data(['axis']).join('line').attr('class', 'range-axis').attr('x1', barX).attr('x2', barX + barWidth).attr('y1', barY).attr('y2', barY);
+  const ticks = Array.from({ length: maxValue }, (_, index) => index + 1);
+  layer.selectAll<SVGGElement, number>('.range-tick').data(ticks, String).join(
+    (enter) => { const group = enter.append('g').attr('class', 'range-tick'); group.append('line'); group.append('text'); return group; },
+    (update) => update,
+    (exit) => exit.remove(),
+  ).attr('transform', (value) => `translate(${barX + (value - 1) * barWidth / Math.max(1, maxValue - 1)},${barY})`)
+    .select('line').attr('y1', -8).attr('y2', 8);
+  layer.selectAll<SVGGElement, number>('.range-tick').select('text').attr('y', 26).attr('text-anchor', 'middle').text((value) => String(value));
+  const zoneX = barX + (range.low - 1) * barWidth / Math.max(1, maxValue - 1);
+  const zoneWidth = Math.max(8, (range.high - range.low) * barWidth / Math.max(1, maxValue - 1));
+  layer.selectAll<SVGRectElement, string>('.candidate-zone').data(['zone']).join('rect').attr('class', 'candidate-zone').attr('x', zoneX).attr('y', barY - 14).attr('width', zoneWidth).attr('height', 28).attr('rx', 8);
+  const midX = barX + (range.mid - 1) * barWidth / Math.max(1, maxValue - 1);
+  layer.selectAll<SVGLineElement, number>('.mid-marker').data(range.mid ? [range.mid] : []).join('line').attr('class', 'mid-marker').attr('x1', midX).attr('x2', midX).attr('y1', barY - 50).attr('y2', barY + 48);
+  layer.selectAll<SVGTextElement, number>('.mid-label').data(range.mid ? [range.mid] : []).join('text').attr('class', 'mid-label').attr('x', midX).attr('y', barY - 58).attr('text-anchor', 'middle').text((value) => `mid = ${value}`);
+  const candidates = nums.map((value, index) => ({ value, index })).filter((item) => item.value <= range.mid);
+  const dots = layer.selectAll<SVGCircleElement, (typeof candidates)[number]>('.count-dot').data(candidates, (d) => String(d.index)).join('circle').attr('class', 'count-dot').attr('cx', (d) => barX + (d.value - 1) * barWidth / Math.max(1, maxValue - 1)).attr('cy', (_, index) => barY - 30 - (index % 4) * 12).attr('r', 5).attr('data-index', (d) => d.index);
+  dots.attr('fill', (d) => d.value === range.mid && range.decision === 'found' ? '#2b9c70' : '#dda944');
+  layer.selectAll<SVGTextElement, string>('.count-label').data([`count(values ≤ ${range.mid}) = ${range.count} · ${range.count > range.mid ? `count > mid，答案在左半区 [${range.low}, ${range.mid}]` : `count ≤ mid，答案在右半区 [${range.low}, ${range.high}]`}`], (d) => d).join('text').attr('class', 'count-label').attr('x', 120).attr('y', 390).text((d) => d);
+  layer.selectAll<SVGTextElement, string>('.range-input').data([`输入数组：[${nums.join(', ')}]`], (d) => d).join('text').attr('class', 'range-input').attr('x', 120).attr('y', 430).text((d) => d);
+  layer.selectAll<SVGTextElement, number>('.range-result').data(state.foundDuplicate === undefined ? [] : [state.foundDuplicate]).join('text').attr('class', 'range-result').attr('x', 120).attr('y', 485).text((value) => `区间收敛：low = high = ${value}，重复数是 ${value}`);
+}
+
 function renderFrame(svg: d3.Selection<SVGSVGElement, unknown, null, undefined>, state: CanvasState, nums: number[]) {
   const content = svg.select<SVGGElement>('.canvas-content');
+  svg.select('.range-layer').style('visibility', 'hidden');
+  svg.selectAll('.array-layer, .region-layer, .edge-layer, .node-layer, .pointer-layer').style('visibility', 'visible');
   const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260;
   content.selectAll('*').interrupt();
   renderArray(content.select<SVGGElement>('.array-layer'), state, nums, duration);

@@ -4,9 +4,11 @@ import './Header.css';
 
 interface HeaderProps {
   onShowThought: () => void;
+  solution: 'floyd' | 'value-range';
+  onSolutionChange: (solution: 'floyd' | 'value-range') => void;
 }
 
-const Header: React.FC<HeaderProps> = ({ onShowThought }) => {
+const Header: React.FC<HeaderProps> = ({ onShowThought, solution, onSolutionChange }) => {
   const [stars, setStars] = useState<number>(0);
 
   useEffect(() => {
@@ -38,6 +40,10 @@ const Header: React.FC<HeaderProps> = ({ onShowThought }) => {
       </div>
       
       <div className="header-right">
+        <div className="solution-tabs" role="tablist" aria-label="选择算法解法">
+          <button role="tab" aria-selected={solution === 'floyd'} className={solution === 'floyd' ? 'active' : ''} onClick={() => onSolutionChange('floyd')}>快慢指针</button>
+          <button role="tab" aria-selected={solution === 'value-range'} className={solution === 'value-range' ? 'active' : ''} onClick={() => onSolutionChange('value-range')}>值域二分</button>
+        </div>
         <button className="thought-btn" onClick={onShowThought}>
           💡 算法思路
         </button>

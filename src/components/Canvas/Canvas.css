@@ -80,6 +80,15 @@
 .node-value-label { fill: #c7dfd4; font-size: 12px; font-weight: 700; }
 .edge-label { fill: #c1d8ce; font-size: 11px; font-weight: 600; paint-order: stroke; stroke: #0d1917; stroke-width: 4px; stroke-linejoin: round; }
 .edge-guide { fill: #a8bdb4; font-size: 12px; font-weight: 600; }
+.range-axis { stroke: #78948a; stroke-width: 2; }
+.range-tick line { stroke: #78948a; stroke-width: 1; }
+.range-tick text, .range-caption, .range-interval, .range-input { fill: #c0d4cd; font-size: 13px; }
+.candidate-zone { fill: rgba(221,169,68,.18); stroke: #dda944; stroke-width: 2; }
+.mid-marker { stroke: #f2cf77; stroke-width: 2; stroke-dasharray: 5 4; }
+.mid-label { fill: #f2cf77; font-size: 14px; font-weight: 700; }
+.count-dot { stroke: #0d1917; stroke-width: 1; }
+.count-label { fill: #c0d4cd; font-size: 13px; font-weight: 600; }
+.range-result { fill: #68d2a5; font-size: 18px; font-weight: 700; }
 .pointer-watch { display: flex; gap: 12px; flex-wrap: wrap; padding: 4px 0; border-top: 1px solid #29423b; color: #b7d2c6; font-size: 12px; }
 .pointer-watch span { white-space: nowrap; }
 .pointer-watch b { font-weight: 700; }

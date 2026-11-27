@@ -7,6 +7,7 @@ import ControlPanel from './components/ControlPanel';
 import AlgorithmThought from './components/AlgorithmThought';
 import WeChatFloat from './components/WeChatFloat';
 import { generateSteps } from './algorithms/stepGenerator';
+import { generateValueRangeSteps } from './algorithms/valueRangeSearch';
 import type { PlaybackState, InputData } from './types';
 import './App.css';
 
@@ -15,6 +16,7 @@ const INITIAL_DATA = [1, 3, 4, 2, 2];
 function App() {
   const [nums, setNums] = useState<number[]>(INITIAL_DATA);
   const [showThought, setShowThought] = useState(false);
+  const [solution, setSolution] = useState<'floyd' | 'value-range'>('floyd');
   const [playbackState, setPlaybackState] = useState<PlaybackState>({
     isPlaying: false,
     currentStep: 0,
@@ -25,7 +27,7 @@ function App() {
   const playIntervalRef = useRef<number | null>(null);
 
   // 使用useMemo计算步骤，避免在useEffect中调用setState
-  const steps = useMemo(() => generateSteps(nums), [nums]);
+  const steps = useMemo(() => solution === 'floyd' ? generateSteps(nums) : generateValueRangeSteps(nums), [nums, solution]);
 
   // 当步骤变化时重置播放状态
   useEffect(() => {
@@ -125,14 +127,14 @@ function App() {
 
   return (
     <div className="app">
-      <Header onShowThought={() => setShowThought(true)} />
+      <Header onShowThought={() => setShowThought(true)} solution={solution} onSolutionChange={setSolution} />
       <DataInput onDataChange={handleDataChange} currentData={nums} />
       <div className="main-content">
         <div className="left-panel">
-          <CodePanel currentStep={currentStep} />
+          <CodePanel currentStep={currentStep} solution={solution} />
         </div>
         <div className="right-panel">
-          <Canvas currentStep={currentStep} nums={nums} />
+          <Canvas currentStep={currentStep} nums={nums} solution={solution} />
         </div>
       </div>
       <ControlPanel

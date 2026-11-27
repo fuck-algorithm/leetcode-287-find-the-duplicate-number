@@ -60,6 +60,10 @@
   color: #63b3ed;
 }
 
+.solution-tabs { display: flex; align-items: center; gap: 4px; }
+.solution-tabs button { border: 1px solid #36564b; border-radius: 5px; padding: 5px 8px; background: #172a25; color: #9db5aa; font-size: 11px; cursor: pointer; white-space: nowrap; }
+.solution-tabs button.active { color: #e4f0eb; background: #23654f; border-color: #3c9a76; }
+
 .header-right {
   position: absolute;
   right: 12px;

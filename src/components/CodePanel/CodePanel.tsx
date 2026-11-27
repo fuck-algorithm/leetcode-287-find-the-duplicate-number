@@ -1,11 +1,13 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import type { ProgrammingLanguage, AlgorithmStep } from '../../types';
 import { algorithmCode } from '../../algorithms/floydCycle';
+import { valueRangeCode } from '../../algorithms/valueRangeSearch';
 import { getSetting, saveSetting } from '../../utils/indexedDB';
 import './CodePanel.css';
 
 interface CodePanelProps {
   currentStep: AlgorithmStep | null;
+  solution: 'floyd' | 'value-range';
 }
 
 const LANGUAGE_LABELS: Record<ProgrammingLanguage, string> = {
@@ -21,7 +23,7 @@ interface Token {
   value: string;
 }
 
-const CodePanel: React.FC<CodePanelProps> = ({ currentStep }) => {
+const CodePanel: React.FC<CodePanelProps> = ({ currentStep, solution }) => {
   const [language, setLanguage] = useState<ProgrammingLanguage>('java');
 
   useEffect(() => {
@@ -37,7 +39,7 @@ const CodePanel: React.FC<CodePanelProps> = ({ currentStep }) => {
     saveSetting('preferred-language', lang);
   }, []);
 
-  const code = algorithmCode[language];
+  const code = solution === 'floyd' ? algorithmCode[language] : valueRangeCode(language);
   const lines = code.split('\n');
   const highlightedLines = currentStep?.codeLines[language] || [];
   
@@ -58,7 +60,7 @@ const CodePanel: React.FC<CodePanelProps> = ({ currentStep }) => {
   return (
     <div className="code-panel">
       <div className="code-header">
-        <span className="code-title">算法代码</span>
+        <span className="code-title">{solution === 'floyd' ? 'Floyd 快慢指针' : '值域二分 + 计数'}</span>
         <div className="language-tabs">
           {(Object.keys(LANGUAGE_LABELS) as ProgrammingLanguage[]).map((lang) => (
             <button
