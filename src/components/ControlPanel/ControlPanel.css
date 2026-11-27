@@ -1,21 +1,30 @@
 .control-panel {
   display: grid;
-  grid-template-columns: auto auto minmax(80px, 1fr);
+  grid-template-columns: minmax(120px, 1fr) auto minmax(160px, 2fr);
+  grid-template-rows: 32px;
   align-items: center;
-  gap: 10px;
-  min-height: 30px;
+  gap: 12px;
+  height: 40px;
+  min-height: 40px;
   background: #10201c;
   border-top: 1px solid #29423b;
-  padding: 2px 12px;
-  flex: 0 0 auto;
+  padding: 4px 12px;
+  flex: 0 0 40px;
+  overflow: visible;
+  position: relative;
+  z-index: 5;
 }
 
-.control-row {
-  display: contents;
+.control-row { display: contents; }
+.control-row > .step-info { grid-column: 1; grid-row: 1; }
+.control-row > .control-buttons { grid-column: 2; grid-row: 1; }
+.control-panel > .progress-bar { grid-column: 3; grid-row: 1; }
+@media (max-width: 900px) {
+  .control-panel { grid-template-columns: 1fr auto; grid-template-rows: 32px 5px; height: 48px; min-height: 48px; flex-basis: 48px; gap: 3px 8px; }
+  .control-row > .step-info { grid-column: 1; grid-row: 1; }
+  .control-row > .control-buttons { grid-column: 2; grid-row: 1; }
+  .control-panel > .progress-bar { grid-column: 1 / -1; grid-row: 2; }
 }
-.control-row > .step-info { grid-column: 1; }
-.control-row > .control-buttons { grid-column: 2; }
-.control-panel > .progress-bar { grid-column: 3; }
 
 .step-info {
   display: flex;
@@ -50,7 +59,8 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 9px;
+  min-height: 28px;
+  padding: 4px 8px;
   background: #203a34;
   border: 1px solid #3a5c51;
   border-radius: 6px;
@@ -82,7 +92,12 @@
 .play-btn {
   background: #18765a;
   border-color: #2a9b75;
+  min-width: 96px;
+  justify-content: center;
 }
+.play-btn .pause-label { display: none; }
+.play-btn[aria-label="暂停"] .play-label { display: none; }
+.play-btn[aria-label="暂停"] .pause-label { display: inline; }
 
 .play-btn:hover:not(:disabled) {
   background: #218b69;
@@ -104,7 +119,8 @@
 }
 
 .speed-btn {
-  padding: 5px 8px;
+  min-height: 28px;
+  padding: 4px 8px;
   background: #2d3748;
   border: 1px solid #4a5568;
   border-radius: 6px;

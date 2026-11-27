@@ -144,8 +144,11 @@ const ControlPanel: React.FC<ControlPanelProps> = ({
             className="control-btn play-btn"
             onClick={playbackState.isPlaying ? onPause : onPlay}
             title={playbackState.isPlaying ? '暂停' : '播放'}
+            aria-label={playbackState.isPlaying ? '暂停' : '播放'}
           >
-            {playbackState.isPlaying ? '⏸ 暂停' : '▶ 播放'} <kbd>Space</kbd>
+            <span className="play-label">▶ 播放</span>
+            <span className="pause-label">⏸ 暂停</span>
+            <kbd>Space</kbd>
           </button>
           
           <button
