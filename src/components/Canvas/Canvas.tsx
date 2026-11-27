@@ -55,19 +55,17 @@ const Canvas: React.FC<CanvasProps> = ({ currentStep, nums }) => {
   return (
     <div className="canvas-container" ref={containerRef}>
       <div className="canvas-header">
-        <span className="canvas-title">先看对应关系：数组下标 i → 节点 i → nums[i]</span>
+        <span className="canvas-title">怎么读：数组格子是数据；下方节点是下标；箭头 i → nums[i] 是下一步</span>
         <span className="canvas-hint">拖动平移 · 滚轮缩放</span>
       </div>
       <svg ref={svgRef} className="canvas-svg" viewBox={`0 0 ${dimensions.width} ${Math.max(0, dimensions.height - 36)}`}>
         <g className="canvas-content" clipPath="url(#canvas-clip)" transform={`translate(${transform.x}, ${transform.y}) scale(${transform.scale})`}>
           <defs><clipPath id="canvas-clip"><rect x="0" y="0" width={dimensions.width} height={Math.max(0, dimensions.height - 36)} /></clipPath><marker id="arrowhead" viewBox="0 -5 10 10" refX="8" refY="0" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,-5L10,0L0,5" fill="#89a69c" /></marker></defs>
           <g className="array-layer" />
-          <g className="mapping-layer" />
           <g className="region-layer" transform="translate(0, 190)" />
           <g className="edge-layer" transform="translate(0, 190)" />
           <g className="node-layer" transform="translate(0, 190)" />
           <g className="pointer-layer" />
-          <g className="annotation-layer" />
         </g>
       </svg>
       <div className="canvas-teaching" aria-live="polite">
@@ -78,10 +76,23 @@ const Canvas: React.FC<CanvasProps> = ({ currentStep, nums }) => {
         </div>
         <p>{currentStep?.narration || '输入合法数组后开始演示。'}</p>
         {currentStep?.canvasState.phase && <p className="phase-explainer">{phaseExplanation(currentStep.canvasState, nums)}</p>}
+        {currentStep && <div className="pointer-watch" aria-label="当前指针位置">
+          {currentStep.canvasState.pointers.length ? currentStep.canvasState.pointers.map((pointer) => (
+            <span key={pointer.name} style={{ color: pointer.color }}>
+              <b>{pointer.label}</b> 当前下标 {pointer.targetIndex} · nums[{pointer.targetIndex}] = {nums[pointer.targetIndex]}
+            </span>
+          )) : <span>指针尚未移动：slow = 0，fast = 0</span>}
+        </div>}
+        {currentStep?.canvasState.pointers.length ? <div className="movement-key">
+          {currentStep.canvasState.pointers.map((pointer) => (
+            <span key={pointer.name} style={{ color: pointer.color }}><i />{pointer.label}</span>
+          ))}
+          <span><i className="edge-swatch" />nums[i] 指向下一节点</span>
+        </div> : null}
         <div className="canvas-legend">
-          <span><i className="legend-current" />当前检查位置</span>
-          <span><i className="legend-cycle" />重复访问形成的环</span>
-          <span><i className="legend-done" />环入口 = 重复数</span>
+          <span><i className="legend-current" />黄框：本步访问位置</span>
+          <span><i className="legend-cycle" />灰绿区：重复访问后形成的环</span>
+          <span><i className="legend-done" />绿节点：环入口 / 重复数</span>
           <span className="canvas-metrics">节点 {currentStep?.canvasState.linkedListNodes.length ?? nums.length} · 指针 {currentStep?.canvasState.pointers.length ?? 0}</span>
         </div>
       </div>
@@ -105,7 +116,7 @@ function phaseExplanation(state: CanvasState, nums: number[]): string {
   const firstHop = nums[fastIndex];
   const secondHop = nums[firstHop];
   const gap = cycleGap(nums, slowIndex, fastIndex);
-  return `slow 当前在下标 ${slowIndex}，每轮走 1 条边；fast 从 ${fastIndex} 经 ${firstHop} 再到 ${secondHop}，每轮走 2 条边。进入环后，快指针每轮追近 1 个环节点；当前环内间隔约 ${gap} 步。`;
+  return `slow 是单步指针：i=${slowIndex}，下一站 ${nums[slowIndex]}。fast 是双步指针：i=${fastIndex} → ${firstHop} → ${secondHop}。进入环后 fast 每轮追近 1 个节点；两者沿箭头走到同一节点时即相遇。当前环内间隔 ${gap} 条边。`;
 }
 
 function cycleDistanceToEntry(nums: number[], start: number): number {
@@ -146,11 +157,10 @@ function renderFrame(svg: d3.Selection<SVGSVGElement, unknown, null, undefined>,
   const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260;
   content.selectAll('*').interrupt();
   renderArray(content.select<SVGGElement>('.array-layer'), state, nums, duration);
-  renderArrayMapping(content.select<SVGGElement>('.mapping-layer'), nums, duration);
   renderRegions(content.select<SVGGElement>('.region-layer'), nums, duration);
   renderEdges(content.select<SVGGElement>('.edge-layer'), nums, duration);
   renderNodes(content.select<SVGGElement>('.node-layer'), state, nums, duration);
-  renderPointers(content.select<SVGGElement>('.pointer-layer'), state, nums, duration);
+  renderPointers(content.select<SVGGElement>('.pointer-layer'), state, duration);
   renderAnnotations(content.select<SVGGElement>('.annotation-layer'), state, duration);
 }
 
@@ -166,19 +176,6 @@ function renderArray(layer: d3.Selection<SVGGElement, unknown, null, undefined>,
   cells.select('text').text((d) => d.value);
   layer.selectAll<SVGTextElement, number>('.array-index').data(nums.map((_, index) => index), String).join('text').attr('class', 'array-index').attr('x', (d) => 172 + d * 84).attr('y', 80).text((d) => d);
   layer.selectAll<SVGTextElement, string>('.array-caption').data(['索引 i 指向值 nums[i]'], (d) => d).join('text').attr('class', 'array-caption').attr('x', 140).attr('y', 154).text((d) => d);
-}
-
-function renderArrayMapping(layer: d3.Selection<SVGGElement, unknown, null, undefined>, nums: number[], duration: number) {
-  const links = nums.map((value, index) => ({ id: `mapping-${index}`, index, value }));
-  const mapping = layer.selectAll<SVGGElement, (typeof links)[number]>('.array-mapping').data(links, (d) => d.id).join(
-    (enter) => { const g = enter.append('g').attr('class', 'array-mapping').attr('opacity', 0); g.append('path').attr('fill', 'none'); g.append('text').attr('text-anchor', 'middle'); return g; },
-    (update) => update,
-    (exit) => exit.transition('exit').duration(duration).attr('opacity', 0).on('end', function () { d3.select(this).remove(); }),
-  );
-  mapping.transition().duration(duration).attr('opacity', 1);
-  mapping.select('path').attr('d', (d) => `M${165 + d.index * 84},128 C${165 + d.index * 84},170 ${300 + d.value * 144},170 ${300 + d.value * 144},360`).attr('stroke', (d) => d.value === nums[d.index] ? '#49675e' : '#49675e').attr('stroke-dasharray', (d) => d.index === d.value ? '3 4' : '5 5');
-  mapping.select('text').attr('x', (d) => (165 + d.index * 84 + 300 + d.value * 144) / 2).attr('y', 168).text((d) => `i=${d.index} → ${d.value}`).attr('fill', '#8eaa9f');
-  layer.selectAll<SVGTextElement, string>('.mapping-key').data(['上方：数组位置 i   下方：节点 i 的值 nums[i]'], (d) => d).join('text').attr('class', 'mapping-key').attr('x', 20).attr('y', 178).text((d) => d);
 }
 
 function getFunctionGraphPositions(nums: number[]) {
@@ -233,40 +230,45 @@ function renderEdges(layer: d3.Selection<SVGGElement, unknown, null, undefined>,
     const to = nums[from]; const a = positions.get(from); const b = positions.get(to);
     if (!a || !b) return [];
     const dx = b.x - a.x; const dy = b.y - a.y; const length = Math.hypot(dx, dy) || 1;
-    return [{ id: `edge-${from}`, from, x1: a.x + dx / length * 25, y1: a.y + dy / length * 25, x2: b.x - dx / length * 30, y2: b.y - dy / length * 30 }];
+    return [{ id: `edge-${from}`, from, to, x1: a.x + dx / length * 25, y1: a.y + dy / length * 25, x2: b.x - dx / length * 30, y2: b.y - dy / length * 30, labelX: (a.x + b.x) / 2, labelY: (a.y + b.y) / 2 - 12 }];
   });
-  layer.selectAll<SVGLineElement, (typeof edges)[number]>('.function-edge').data(edges, (d) => d.id).join(
-    (enter) => enter.append('line').attr('class', 'function-edge').attr('marker-end', 'url(#arrowhead)').attr('opacity', 0),
+  layer.selectAll<SVGGElement, (typeof edges)[number]>('.edge-group').data(edges, (d) => d.id).join(
+    (enter) => { const group = enter.append('g').attr('class', 'edge-group').attr('opacity', 0); group.append('line').attr('class', 'function-edge').attr('marker-end', 'url(#arrowhead)'); group.append('text').attr('class', 'edge-label').attr('text-anchor', 'middle'); return group; },
     (update) => update,
     (exit) => exit.transition('exit').duration(duration).attr('opacity', 0).on('end', function () { d3.select(this).remove(); }),
-  ).transition().duration(duration).attr('opacity', 1).attr('x1', (d) => d.x1).attr('y1', (d) => d.y1).attr('x2', (d) => d.x2).attr('y2', (d) => d.y2);
+  ).transition().duration(duration).attr('opacity', 1);
+  const groups = layer.selectAll<SVGGElement, (typeof edges)[number]>('.edge-group');
+  groups.select('line').attr('x1', (d) => d.x1).attr('y1', (d) => d.y1).attr('x2', (d) => d.x2).attr('y2', (d) => d.y2);
+  groups.select('text').attr('x', (d) => d.labelX).attr('y', (d) => d.labelY).text((d) => `nums[${d.from}]=${d.to}`);
+  layer.selectAll<SVGTextElement, string>('.edge-guide').data(['箭头方向：当前下标 → nums[当前下标]'], (d) => d).join('text').attr('class', 'edge-guide').attr('x', 24).attr('y', 34).text((d) => d);
 }
 
 function renderNodes(layer: d3.Selection<SVGGElement, unknown, null, undefined>, state: CanvasState, nums: number[], duration: number) {
   const { cycle, current } = getFunctionGraphPositions(nums);
   const nodes = state.linkedListNodes;
   const node = layer.selectAll<SVGGElement, (typeof nodes)[number]>('.function-node').data(nodes, (d) => d.id).join(
-    (enter) => { const g = enter.append('g').attr('class', 'function-node').attr('opacity', 0); g.append('circle').attr('r', 25); g.append('text').attr('class', 'node-value').attr('text-anchor', 'middle').attr('y', 5); g.append('text').attr('class', 'node-index').attr('text-anchor', 'middle').attr('y', -36); g.append('text').attr('class', 'node-sublabel').attr('text-anchor', 'middle').attr('y', 42); return g; },
+    (enter) => { const g = enter.append('g').attr('class', 'function-node').attr('opacity', 0); g.append('circle').attr('r', 29); g.append('text').attr('class', 'node-value').attr('text-anchor', 'middle').attr('y', 5); g.append('text').attr('class', 'node-index').attr('text-anchor', 'middle').attr('y', -40); g.append('text').attr('class', 'node-sublabel').attr('text-anchor', 'middle').attr('y', 48); g.append('text').attr('class', 'node-value-label').attr('text-anchor', 'middle').attr('y', 64); return g; },
     (update) => update,
     (exit) => exit.transition('exit').duration(duration).attr('opacity', 0).on('end', function () { d3.select(this).remove(); }),
   );
   node.transition().duration(duration).attr('opacity', 1).attr('transform', (d) => `translate(${d.x},${d.y})`);
   node.select('circle').transition().duration(duration).attr('fill', (d) => d.isCycleEntry ? '#17765b' : d.highlighted ? '#dda944' : cycle.includes(Number(d.id.slice(5))) ? '#315e52' : '#243a37').attr('stroke', (d) => d.isCycleEntry ? '#55bd95' : d.highlighted ? '#f5cc72' : '#66867b').attr('stroke-width', (d) => d.highlighted ? 4 : 2);
   node.select('.node-value').text((d) => d.id.slice(5));
-  node.select('.node-index').text((d) => `节点 ${d.id.slice(5)}`);
-  node.select('.node-sublabel').text((d) => `→ ${nums[Number(d.id.slice(5))]}`);
+  node.select('.node-index').text((d) => `节点 / 下标 ${d.id.slice(5)}`);
+  node.select('.node-sublabel').text('下一条边 ↓');
+  node.select('.node-value-label').text((d) => `nums[${d.id.slice(5)}]=${nums[Number(d.id.slice(5))]}`);
   layer.selectAll<SVGTextElement, number>('.cycle-entry-label').data(cycle.length && nodes.some((n) => n.isCycleEntry) ? [current] : []).join('text').attr('class', 'cycle-entry-label').attr('x', (d) => nodes.find((n) => n.id === `node-${d}`)?.x ?? 0).attr('y', (d) => (nodes.find((n) => n.id === `node-${d}`)?.y ?? 0) + 60).text('环入口');
 }
 
-function renderPointers(layer: d3.Selection<SVGGElement, unknown, null, undefined>, state: CanvasState, nums: number[], duration: number) {
+function renderPointers(layer: d3.Selection<SVGGElement, unknown, null, undefined>, state: CanvasState, duration: number) {
   const pointers = layer.selectAll<SVGGElement, (typeof state.pointers)[number]>('.pointer').data(state.pointers, (d) => d.name).join(
-    (enter) => { const g = enter.append('g').attr('class', 'pointer').attr('opacity', 0); g.append('path').attr('d', 'M0,0 L-7,10 L7,10 Z'); g.append('text').attr('y', 24).attr('text-anchor', 'middle'); return g; },
+    (enter) => { const group = enter.append('g').attr('class', 'pointer').attr('opacity', 0); group.append('path').attr('d', 'M0,0 L-7,10 L7,10 Z'); return group; },
     (update) => update,
     (exit) => exit.transition('exit').duration(duration).attr('opacity', 0).on('end', function () { d3.select(this).remove(); }),
   );
-  pointers.transition().duration(duration).attr('opacity', 1).attr('transform', (d, i) => `translate(${182 + d.targetIndex * 84},${143 + i * 24})`);
+  pointers.transition().duration(duration).attr('opacity', 1).attr('transform', (d, i) => `translate(${182 + d.targetIndex * 84},${143 + i * 12})`);
   pointers.select('path').attr('fill', (d) => d.color);
-  pointers.select('text').attr('fill', (d) => d.color).text((d) => `${d.label} → 下标 ${d.targetIndex}，值 ${nums[d.targetIndex]}`);
+  pointers.select('path').attr('fill', (d) => d.color);
 }
 
 function renderAnnotations(layer: d3.Selection<SVGGElement, unknown, null, undefined>, state: CanvasState, duration: number) {

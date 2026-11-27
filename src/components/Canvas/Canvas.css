@@ -62,8 +62,8 @@
 
 .teaching-topline strong { color: #8eaaa0; font-size: 10px; font-weight: 600; }
 .operation-badge { padding: 2px 7px; border: 1px solid #4e8a74; border-radius: 999px; color: #a9dfc8; font-size: 10px; }
-.canvas-teaching p { margin: 5px 0; color: #d0ded9; font-size: 12px; line-height: 1.45; }
-.canvas-teaching .phase-explainer { color: #a8cabc; font-size: 11px; line-height: 1.5; margin: 4px 0; }
+.canvas-teaching p { margin: 5px 0; color: #d0ded9; font-size: 13px; line-height: 1.45; }
+.canvas-teaching .phase-explainer { color: #b7d2c6; font-size: 12px; line-height: 1.5; margin: 4px 0; }
 .canvas-legend { color: #91a89f; font-size: 10px; flex-wrap: wrap; }
 .canvas-legend span { display: inline-flex; align-items: center; gap: 4px; }
 .canvas-legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
@@ -74,21 +74,31 @@
 .result-badge { margin-left: auto; padding: 3px 8px; border-radius: 999px; background: #17765b; color: #eafff5; font-size: 11px; font-weight: 600; }
 .function-edge { stroke: #66867b; stroke-width: 1.8; }
 .function-node circle { transition: fill 180ms ease, stroke 180ms ease; }
-.node-value { fill: #eff8f4; font-size: 14px; font-weight: 700; }
-.node-index { fill: #8da69c; font-size: 10px; }
-.node-sublabel { fill: #78b99d; font-size: 10px; }
-.array-title { fill: #c0d4cd; font-size: 13px; font-weight: 600; }
-.array-index, .array-caption { fill: #829b92; font-size: 10px; }
-.array-mapping path { stroke-width: 1; opacity: .55; }
-.array-mapping text { font-size: 9px; paint-order: stroke; stroke: #0d1917; stroke-width: 3px; }
+.node-value { fill: #eff8f4; font-size: 18px; font-weight: 700; }
+.node-index { fill: #a9c5b9; font-size: 13px; font-weight: 600; }
+.node-sublabel { fill: #95bdac; font-size: 12px; }
+.node-value-label { fill: #c7dfd4; font-size: 12px; font-weight: 700; }
+.edge-label { fill: #c1d8ce; font-size: 11px; font-weight: 600; paint-order: stroke; stroke: #0d1917; stroke-width: 4px; stroke-linejoin: round; }
+.edge-guide { fill: #a8bdb4; font-size: 12px; font-weight: 600; }
+.pointer-watch { display: flex; gap: 12px; flex-wrap: wrap; padding: 4px 0; border-top: 1px solid #29423b; color: #b7d2c6; font-size: 12px; }
+.pointer-watch span { white-space: nowrap; }
+.pointer-watch b { font-weight: 700; }
+.movement-key { display: flex; gap: 12px; flex-wrap: wrap; color: #a8bdb4; font-size: 11px; padding-top: 2px; }
+.movement-key span { display: inline-flex; align-items: center; gap: 4px; }
+.movement-key i { width: 8px; height: 8px; display: inline-block; border-radius: 50%; background: currentColor; }
+.movement-key .edge-swatch { width: 14px; height: 2px; border-radius: 0; background: #66867b; }
+.array-title { fill: #c0d4cd; font-size: 16px; font-weight: 700; }
+.array-index, .array-caption { fill: #9ab5a9; font-size: 12px; }
+.array-cell text { fill: #eff8f4; font-size: 18px; font-weight: 700; }
+
 .mapping-key { fill: #9ab7ab; font-size: 10px; }
 .array-cell text { fill: #eff8f4; font-size: 15px; font-weight: 700; }
 .array-cell rect { stroke-width: 1px; }
 .cycle-entry-label { fill: #78d2aa; font-size: 11px; text-anchor: middle; }
 .annotation { paint-order: stroke; stroke: #0d1917; stroke-width: 4px; stroke-linejoin: round; }
 .graph-region rect { pointer-events: none; }
-.region-title { fill: #71958a; font-size: 11px; font-weight: 600; }
-.graph-annotation { fill: #71958a; font-size: 10px; paint-order: stroke; stroke: #0d1917; stroke-width: 4px; stroke-linejoin: round; }
+.region-title { fill: #9cbaae; font-size: 13px; font-weight: 700; }
+.graph-annotation { fill: #a9c7bb; font-size: 12px; font-weight: 600; paint-order: stroke; stroke: #0d1917; stroke-width: 4px; stroke-linejoin: round; }
 @media (prefers-reduced-motion: reduce) {
   .function-node circle, .result-badge { transition: none; animation: none; }
 }
