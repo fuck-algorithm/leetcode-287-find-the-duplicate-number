@@ -33,26 +33,27 @@ function calculateLinkedListPositions(nums: number[]): LinkedListNode[] {
   const cycle = cycleStartIdx >= 0 ? path.slice(cycleStartIdx) : [];
   
   // 布局前环部分（水平排列）
-  const preCycleStartX = 100;
-  const preCycleY = 80;
+  const preCycleStartX = 300;
+  const preCycleY = 205;
   preCycle.forEach((idx, i) => {
     positions[idx] = {
-      x: preCycleStartX + i * 80,
+      x: preCycleStartX + i * 144,
       y: preCycleY,
     };
   });
   
   // 布局环部分（圆形排列）
   if (cycle.length > 0) {
-    const cycleRadius = Math.max(60, cycle.length * 20);
-    const cycleCenterX = preCycleStartX + preCycle.length * 80 + cycleRadius;
-    const cycleCenterY = 120;
+    const cycleRadiusX = Math.max(168, cycle.length * 52);
+    const cycleRadiusY = Math.max(126, cycle.length * 42);
+    const cycleCenterX = preCycleStartX + preCycle.length * 144 + cycleRadiusX + 56;
+    const cycleCenterY = 320;
     
     cycle.forEach((idx, i) => {
       const angle = -Math.PI / 2 + (2 * Math.PI * i) / cycle.length;
       positions[idx] = {
-        x: cycleCenterX + cycleRadius * Math.cos(angle),
-        y: cycleCenterY + cycleRadius * Math.sin(angle),
+        x: cycleCenterX + cycleRadiusX * Math.cos(angle),
+        y: cycleCenterY + cycleRadiusY * Math.sin(angle),
       };
     });
   }
@@ -79,22 +80,25 @@ export function generateSteps(nums: number[]): AlgorithmStep[] {
   const steps: AlgorithmStep[] = [];
   let stepId = 0;
   
-  const arrayStartX = 50;
-  const arrayStartY = 50;
-  const cellWidth = 60;
-  const linkedListCenterX = 400;
+  const arrayStartX = 140;
+  const arrayStartY = 72;
+  const cellWidth = 84;
+  const linkedListCenterX = 700;
   
   // 计算链表节点位置
   const linkedListNodes = calculateLinkedListPositions(nums);
-  
+
   // 创建基础画布状态
   const createBaseCanvasState = (): CanvasState => ({
     arrayElements: calculateArrayPositions(nums, arrayStartX, arrayStartY, cellWidth),
-    linkedListNodes: JSON.parse(JSON.stringify(linkedListNodes)),
+    linkedListNodes: linkedListNodes.map((node) => ({ ...node })),
     pointers: [],
     arrows: [],
     annotations: [],
     highlightedIndices: [],
+    phase: 'cycle-detection',
+    slow: 0,
+    fast: 0,
   });
   
   // 步骤0：初始化
@@ -110,6 +114,9 @@ export function generateSteps(nums: number[]): AlgorithmStep[] {
   
   steps.push({
     id: stepId++,
+    operation: 'init',
+    narration: '把下标当作节点、把 nums[i] 当作下一条边；重复值会让不同下标汇入同一节点并形成环。',
+    anchorIds: ['initialize'],
     description: '初始化：将数组看作链表，nums[i] 表示从节点 i 指向节点 nums[i]',
     codeLines: { java: [3, 4], python: [3, 4], golang: [2, 3], javascript: [2, 3] },
     variables: [
@@ -123,106 +130,98 @@ export function generateSteps(nums: number[]): AlgorithmStep[] {
   let slow = 0;
   let fast = 0;
   
-  // 第一步移动
-  slow = nums[slow];
-  fast = nums[nums[fast]];
-  
-  const step1State = createBaseCanvasState();
-  step1State.pointers = [
-    { name: 'slow', targetIndex: slow, color: '#4CAF50', label: 'slow' },
-    { name: 'fast', targetIndex: fast, color: '#F44336', label: 'fast' },
-  ];
-  step1State.arrayElements[slow].highlighted = true;
-  step1State.arrayElements[fast].highlighted = true;
-  step1State.annotations.push({
-    id: 'phase1-start',
-    x: linkedListCenterX,
-    y: 50,
-    text: '第一阶段：快慢指针找相遇点',
-    color: '#1976D2',
-    fontSize: 16,
-  });
-  
-  // 高亮链表节点
-  const slowNode1 = step1State.linkedListNodes.find(n => n.id === `node-${slow}`);
-  const fastNode1 = step1State.linkedListNodes.find(n => n.id === `node-${fast}`);
-  if (slowNode1) slowNode1.highlighted = true;
-  if (fastNode1) fastNode1.highlighted = true;
-  
-  steps.push({
-    id: stepId++,
-    description: `第一阶段开始：slow走一步到${slow}，fast走两步到${fast}`,
-    codeLines: { java: [6, 7], python: [6, 7], golang: [5, 6], javascript: [5, 6] },
-    variables: [
-      { name: 'slow', value: slow, line: 6 },
-      { name: 'fast', value: fast, line: 7 },
-    ],
-    canvasState: step1State,
-  });
-  
-  // 循环直到相遇
+  // 每轮拆成慢指针一步、快指针两次跳转和一次相遇判断。
   let iteration = 0;
   const maxIterations = nums.length * 2; // 防止无限循环
-  
-  while (slow !== fast && iteration < maxIterations) {
+  while (iteration < maxIterations) {
     const prevSlow = slow;
     const prevFast = fast;
-    
-    slow = nums[slow];
-    fast = nums[nums[fast]];
+    const nextSlow = nums[prevSlow];
+    const fastMiddle = nums[prevFast];
+    const nextFast = nums[fastMiddle];
     iteration++;
-    
-    const loopState = createBaseCanvasState();
-    loopState.pointers = [
-      { name: 'slow', targetIndex: slow, color: '#4CAF50', label: 'slow' },
-      { name: 'fast', targetIndex: fast, color: '#F44336', label: 'fast' },
-    ];
-    
-    // 高亮当前位置
-    loopState.arrayElements[slow].highlighted = true;
-    loopState.arrayElements[fast].highlighted = true;
-    
-    // 添加移动箭头
-    loopState.arrows.push({
-      id: `slow-move-${iteration}`,
-      fromX: arrayStartX + prevSlow * cellWidth + cellWidth / 2,
-      fromY: arrayStartY + 40,
-      toX: arrayStartX + slow * cellWidth + cellWidth / 2,
-      toY: arrayStartY + 40,
-      label: 'slow',
-      color: '#4CAF50',
-      animated: true,
-    });
-    
-    // 高亮链表节点
-    const slowNode = loopState.linkedListNodes.find(n => n.id === `node-${slow}`);
-    const fastNode = loopState.linkedListNodes.find(n => n.id === `node-${fast}`);
-    if (slowNode) slowNode.highlighted = true;
-    if (fastNode) fastNode.highlighted = true;
-    
-    loopState.annotations.push({
-      id: 'phase1-loop',
-      x: linkedListCenterX,
-      y: 50,
-      text: `第一阶段：寻找相遇点 (迭代 ${iteration})`,
-      color: '#1976D2',
-      fontSize: 16,
-    });
-    
+
+    const createMovementFrame = (slowIndex: number, fastIndex: number, focus: number[], label: string): CanvasState => {
+      const state = createBaseCanvasState();
+      state.slow = slowIndex;
+      state.fast = fastIndex;
+      state.pointers = [
+        { name: 'slow', targetIndex: slowIndex, color: '#4CAF50', label: 'slow' },
+        { name: 'fast', targetIndex: fastIndex, color: '#F44336', label: 'fast' },
+      ];
+      focus.forEach((index) => {
+        state.arrayElements[index].highlighted = true;
+        const node = state.linkedListNodes.find((item) => item.id === `node-${index}`);
+        if (node) node.highlighted = true;
+      });
+      state.annotations.push({ id: `phase1-${iteration}`, x: linkedListCenterX, y: 50, text: label, color: '#1976D2', fontSize: 16 });
+      return state;
+    };
+
+    const slowReadState = createMovementFrame(prevSlow, prevFast, [prevSlow], `第 ${iteration} 轮：读取 slow 当前节点`);
     steps.push({
-      id: stepId++,
-      description: `slow: ${prevSlow} → ${slow}, fast: ${prevFast} → ${fast}`,
-      codeLines: { java: [8, 9, 10], python: [8, 9, 10], golang: [7, 8, 9], javascript: [7, 8, 9] },
-      variables: [
-        { name: 'slow', value: slow, line: 9 },
-        { name: 'fast', value: fast, line: 10 },
-      ],
-      canvasState: loopState,
+      id: stepId++, operation: 'read', narration: `slow 当前位于索引 ${prevSlow}，读取 nums[${prevSlow}]，得到下一索引 ${nextSlow}；此帧只读值，指针还没有移动。`,
+      anchorIds: ['slow-read'], description: `读取 nums[${prevSlow}] = ${nextSlow}`,
+      codeLines: { java: [9], python: [8], golang: [8], javascript: [8] },
+      variables: [{ name: 'slow', value: prevSlow, line: 9 }, { name: 'next', value: nextSlow, line: 9 }], canvasState: slowReadState,
     });
+    slow = nextSlow;
+    const slowState = createMovementFrame(slow, prevFast, [slow], `第 ${iteration} 轮：慢指针前进一步`);
+    steps.push({
+      id: stepId++, operation: 'move', narration: `slow 读取 nums[${prevSlow}] = ${nextSlow}，从索引 ${prevSlow} 沿一条边移到 ${nextSlow}；每轮只走一步。`,
+      anchorIds: ['slow-loop-move'], description: `慢指针：${prevSlow} → ${nextSlow}`,
+      codeLines: { java: [8, 9], python: [8, 9], golang: [7, 8], javascript: [7, 8] },
+      variables: [{ name: 'slow', value: slow, line: 9 }, { name: 'fast', value: prevFast, line: 10 }], canvasState: slowState,
+    });
+
+    const fastReadOneState = createMovementFrame(slow, prevFast, [prevFast], `第 ${iteration} 轮：读取 fast 第 1 条边`);
+    steps.push({
+      id: stepId++, operation: 'read', narration: `fast 当前索引 ${prevFast}，读取 nums[${prevFast}] = ${fastMiddle}；这只是两次跳转中的第 1 次读取。`,
+      anchorIds: ['fast-read-first'], description: `fast 读取 nums[${prevFast}] = ${fastMiddle}`,
+      codeLines: { java: [10], python: [9], golang: [9], javascript: [9] },
+      variables: [{ name: 'fast', value: prevFast, line: 10 }, { name: 'middle', value: fastMiddle, line: 10 }], canvasState: fastReadOneState,
+    });
+    const fastFirstState = createMovementFrame(slow, fastMiddle, [fastMiddle], `第 ${iteration} 轮：快指针第 1 步`);
+    steps.push({
+      id: stepId++, operation: 'move', narration: `fast 读取 nums[${prevFast}] = ${fastMiddle}，完成两步中的第 1 步；下一步从索引 ${fastMiddle} 继续。`,
+      anchorIds: ['fast-first-hop'], description: `快指针第 1 步：${prevFast} → ${fastMiddle}`,
+      codeLines: { java: [9], python: [9], golang: [8], javascript: [8] },
+      variables: [{ name: 'slow', value: slow, line: 9 }, { name: 'fast', value: fastMiddle, line: 10 }], canvasState: fastFirstState,
+    });
+
+    const fastReadTwoState = createMovementFrame(slow, fastMiddle, [fastMiddle], `第 ${iteration} 轮：读取 fast 第 2 条边`);
+    steps.push({
+      id: stepId++, operation: 'read', narration: `fast 到达中间索引 ${fastMiddle} 后，读取 nums[${fastMiddle}] = ${nextFast}；第二次读取完成后，fast 才落到 ${nextFast}。`,
+      anchorIds: ['fast-read-second'], description: `fast 读取 nums[${fastMiddle}] = ${nextFast}`,
+      codeLines: { java: [10], python: [9], golang: [9], javascript: [9] },
+      variables: [{ name: 'fast', value: fastMiddle, line: 10 }, { name: 'next', value: nextFast, line: 10 }], canvasState: fastReadTwoState,
+    });
+    fast = nextFast;
+    const fastSecondState = createMovementFrame(slow, fast, [slow, fast], `第 ${iteration} 轮：快指针第 2 步`);
+    steps.push({
+      id: stepId++, operation: 'move', narration: `fast 再读取 nums[${fastMiddle}] = ${nextFast}，本轮完成两步；相比 slow 多走的一步会使它在环内逐渐追近。`,
+      anchorIds: ['fast-second-hop'], description: `快指针第 2 步：${fastMiddle} → ${nextFast}`,
+      codeLines: { java: [9], python: [9], golang: [8], javascript: [8] },
+      variables: [{ name: 'slow', value: slow, line: 9 }, { name: 'fast', value: fast, line: 10 }], canvasState: fastSecondState,
+    });
+
+    const compareState = createMovementFrame(slow, fast, [slow, fast], `第 ${iteration} 轮：比较两个索引`);
+    steps.push({
+      id: stepId++, operation: 'compare', narration: slow === fast
+        ? `slow = fast = ${slow}，两指针在环内相遇，第一阶段结束；这个位置还不一定是环入口。`
+        : `slow = ${slow}、fast = ${fast}，索引不同，尚未相遇；再进行一轮移动和比较。`,
+      anchorIds: ['slow-fast-compare'], description: slow === fast ? `在索引 ${slow} 相遇` : `索引 ${slow} ≠ ${fast}，继续寻找`,
+      codeLines: { java: [8, 10], python: [8, 10], golang: [7, 9], javascript: [7, 9] },
+      variables: [{ name: 'slow', value: slow, line: 8 }, { name: 'fast', value: fast, line: 8 }], canvasState: compareState,
+    });
+    if (slow === fast) break;
   }
-  
+
   // 相遇点
   const meetState = createBaseCanvasState();
+  meetState.slow = slow;
+  meetState.fast = fast;
+  meetState.meetingIndex = slow;
   meetState.pointers = [
     { name: 'slow', targetIndex: slow, color: '#4CAF50', label: 'slow' },
     { name: 'fast', targetIndex: fast, color: '#F44336', label: 'fast' },
@@ -242,6 +241,9 @@ export function generateSteps(nums: number[]): AlgorithmStep[] {
   
   steps.push({
     id: stepId++,
+    operation: 'compare',
+    narration: `slow 与 fast 都停在索引 ${slow}，相遇证明已经进入环，但相遇点未必是环入口。`,
+    anchorIds: ['slow-fast-equality'],
     description: `快慢指针在位置 ${slow} 相遇！`,
     codeLines: { java: [12, 13], python: [11, 12], golang: [11, 12], javascript: [11, 12] },
     variables: [
@@ -256,9 +258,13 @@ export function generateSteps(nums: number[]): AlgorithmStep[] {
   let pre2 = slow;
   
   const phase2StartState = createBaseCanvasState();
+  phase2StartState.phase = 'entry-search';
+  phase2StartState.pre1 = pre1;
+  phase2StartState.pre2 = pre2;
+  phase2StartState.meetingIndex = slow;
   phase2StartState.pointers = [
-    { name: 'pre1', targetIndex: pre1, color: '#9C27B0', label: 'pre1' },
-    { name: 'pre2', targetIndex: pre2, color: '#00BCD4', label: 'pre2' },
+    { name: 'pre1', targetIndex: pre1, color: '#2f9e7d', label: 'pre1' },
+    { name: 'pre2', targetIndex: pre2, color: '#e8b04b', label: 'pre2' },
   ];
   phase2StartState.arrayElements[pre1].highlighted = true;
   phase2StartState.arrayElements[pre2].highlighted = true;
@@ -278,6 +284,9 @@ export function generateSteps(nums: number[]): AlgorithmStep[] {
   
   steps.push({
     id: stepId++,
+    operation: 'init',
+    narration: `将 pre1 放回起点 0，pre2 留在相遇点 ${slow}；两者同速前进会在环入口相遇。`,
+    anchorIds: ['reset-pre1', 'keep-pre2'],
     description: `第二阶段开始：pre1从起点0出发，pre2从相遇点${slow}出发`,
     codeLines: { java: [13, 14], python: [12, 13], golang: [12, 13], javascript: [12, 13] },
     variables: [
@@ -287,49 +296,76 @@ export function generateSteps(nums: number[]): AlgorithmStep[] {
     canvasState: phase2StartState,
   });
   
-  // 循环直到找到环入口
+  // 第二阶段：pre1、pre2 各自移动并比较，突出“等速重逢”的原因。
   iteration = 0;
   while (pre1 !== pre2 && iteration < maxIterations) {
     const prevPre1 = pre1;
     const prevPre2 = pre2;
-    
-    pre1 = nums[pre1];
-    pre2 = nums[pre2];
+    const nextPre1 = nums[prevPre1];
+    const nextPre2 = nums[prevPre2];
     iteration++;
-    
-    const phase2LoopState = createBaseCanvasState();
-    phase2LoopState.pointers = [
-      { name: 'pre1', targetIndex: pre1, color: '#9C27B0', label: 'pre1' },
-      { name: 'pre2', targetIndex: pre2, color: '#00BCD4', label: 'pre2' },
-    ];
-    phase2LoopState.arrayElements[pre1].highlighted = true;
-    phase2LoopState.arrayElements[pre2].highlighted = true;
-    
-    // 高亮链表节点
-    const p1Node = phase2LoopState.linkedListNodes.find(n => n.id === `node-${pre1}`);
-    const p2Node = phase2LoopState.linkedListNodes.find(n => n.id === `node-${pre2}`);
-    if (p1Node) p1Node.highlighted = true;
-    if (p2Node) p2Node.highlighted = true;
-    
-    phase2LoopState.annotations.push({
-      id: 'phase2-loop',
-      x: linkedListCenterX,
-      y: 50,
-      text: `第二阶段：寻找环入口 (迭代 ${iteration})`,
-      color: '#1976D2',
-      fontSize: 16,
-    });
-    
+
+    const createEntryFrame = (first: number, second: number, focus: number[], label: string): CanvasState => {
+      const state = createBaseCanvasState();
+      state.phase = 'entry-search';
+      state.pre1 = first;
+      state.pre2 = second;
+      state.meetingIndex = slow;
+      state.pointers = [
+        { name: 'pre1', targetIndex: first, color: '#2f9e7d', label: 'pre1' },
+        { name: 'pre2', targetIndex: second, color: '#e8b04b', label: 'pre2' },
+      ];
+      focus.forEach((index) => {
+        state.arrayElements[index].highlighted = true;
+        const node = state.linkedListNodes.find((item) => item.id === `node-${index}`);
+        if (node) node.highlighted = true;
+      });
+      state.annotations.push({ id: `phase2-${iteration}`, x: linkedListCenterX, y: 50, text: label, color: '#1976D2', fontSize: 16 });
+      return state;
+    };
+
+    const readPre1State = createEntryFrame(prevPre1, prevPre2, [prevPre1], `第 ${iteration} 轮：读取起点侧的下一条边`);
     steps.push({
-      id: stepId++,
-      description: `pre1: ${prevPre1} → ${pre1}, pre2: ${prevPre2} → ${pre2}`,
-      codeLines: { java: [15, 16, 17], python: [14, 15, 16], golang: [14, 15, 16], javascript: [14, 15, 16] },
-      variables: [
-        { name: 'pre1', value: pre1, line: 16 },
-        { name: 'pre2', value: pre2, line: 17 },
-      ],
-      canvasState: phase2LoopState,
+      id: stepId++, operation: 'read', narration: `pre1 位于 ${prevPre1}，读取 nums[${prevPre1}] = ${nextPre1}，因此下一步将走到 ${nextPre1}。`,
+      anchorIds: ['entry-pre1-read'], description: `pre1 读取 nums[${prevPre1}] = ${nextPre1}`,
+      codeLines: { java: [16], python: [15], golang: [15], javascript: [15] },
+      variables: [{ name: 'pre1', value: prevPre1, line: 16 }, { name: 'next', value: nextPre1, line: 16 }], canvasState: readPre1State,
     });
+    pre1 = nextPre1;
+    const firstMoveState = createEntryFrame(pre1, prevPre2, [pre1], `第 ${iteration} 轮：起点指针前进一步`);
+    steps.push({
+      id: stepId++, operation: 'move', narration: `pre1 读取 nums[${prevPre1}] = ${nextPre1}，从起点一侧沿一条边移到 ${nextPre1}。`,
+      anchorIds: ['entry-pre1-move'], description: `pre1：${prevPre1} → ${nextPre1}`,
+      codeLines: { java: [15, 16], python: [14, 15], golang: [14, 15], javascript: [14, 15] },
+      variables: [{ name: 'pre1', value: pre1, line: 16 }, { name: 'pre2', value: prevPre2, line: 17 }], canvasState: firstMoveState,
+    });
+
+    const readPre2State = createEntryFrame(pre1, prevPre2, [prevPre2], `第 ${iteration} 轮：读取相遇点侧的下一条边`);
+    steps.push({
+      id: stepId++, operation: 'read', narration: `pre2 位于 ${prevPre2}，读取 nums[${prevPre2}] = ${nextPre2}，因此下一步将走到 ${nextPre2}。`,
+      anchorIds: ['entry-pre2-read'], description: `pre2 读取 nums[${prevPre2}] = ${nextPre2}`,
+      codeLines: { java: [17], python: [16], golang: [17], javascript: [17] },
+      variables: [{ name: 'pre2', value: prevPre2, line: 17 }, { name: 'next', value: nextPre2, line: 17 }], canvasState: readPre2State,
+    });
+    pre2 = nextPre2;
+    const secondMoveState = createEntryFrame(pre1, pre2, [pre2], `第 ${iteration} 轮：相遇点指针前进一步`);
+    steps.push({
+      id: stepId++, operation: 'move', narration: `pre2 读取 nums[${prevPre2}] = ${nextPre2}，也沿一条边移动；它与 pre1 保持相同步幅。`,
+      anchorIds: ['entry-pre2-move'], description: `pre2：${prevPre2} → ${nextPre2}`,
+      codeLines: { java: [17], python: [16], golang: [16], javascript: [16] },
+      variables: [{ name: 'pre1', value: pre1, line: 16 }, { name: 'pre2', value: pre2, line: 17 }], canvasState: secondMoveState,
+    });
+
+    const compareState = createEntryFrame(pre1, pre2, [pre1, pre2], `第 ${iteration} 轮：检查是否重逢`);
+    steps.push({
+      id: stepId++, operation: 'compare', narration: pre1 === pre2
+        ? `pre1 = pre2 = ${pre1}，两指针重逢于环入口；从起点到入口的距离正好等于相遇点回到入口的距离。`
+        : `pre1 = ${pre1}、pre2 = ${pre2}，还未重逢；等速前进会逐步消去两段路径的距离差。`,
+      anchorIds: ['entry-pointers-compare'], description: pre1 === pre2 ? `在环入口 ${pre1} 重逢` : `索引 ${pre1} ≠ ${pre2}，继续同步前进`,
+      codeLines: { java: [15, 18], python: [14, 17], golang: [14, 17], javascript: [14, 17] },
+      variables: [{ name: 'pre1', value: pre1, line: 15 }, { name: 'pre2', value: pre2, line: 15 }], canvasState: compareState,
+    });
+    if (pre1 === pre2) break;
   }
   
   // 找到重复数字 - 注意：pre1 就是重复的数字（环入口的索引）
@@ -345,6 +381,10 @@ export function generateSteps(nums: number[]): AlgorithmStep[] {
       elem.highlighted = true;
     }
   });
+  resultState.phase = 'complete';
+  resultState.pre1 = pre1;
+  resultState.pre2 = pre2;
+  resultState.meetingIndex = slow;
   resultState.foundDuplicate = pre1;
   resultState.annotations.push({
     id: 'result',
@@ -363,6 +403,9 @@ export function generateSteps(nums: number[]): AlgorithmStep[] {
   
   steps.push({
     id: stepId++,
+    operation: 'done',
+    narration: `两个同速指针在索引 ${pre1} 再次相遇；这个环入口对应重复值 ${pre1}。`,
+    anchorIds: ['return-duplicate'],
     description: `找到重复数字：${pre1}（环的入口点）`,
     codeLines: { java: [19], python: [17], golang: [18], javascript: [18] },
     variables: [

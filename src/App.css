@@ -1,51 +1,10 @@
-.app {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  background: #0f0f1a;
-  overflow: hidden;
+.app { display: flex; flex-direction: column; height: 100dvh; min-height: 0; overflow: hidden; background: #0b1513; }
+.main-content { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 24vw, 400px); gap: 8px; padding: 8px; min-height: 0; }
+.left-panel, .right-panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.right-panel { order: -1; }
+@media (max-width: 1099px) {
+  .main-content { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) clamp(180px, 22vh, 240px); }
 }
-
-.main-content {
-  flex: 1;
-  display: flex;
-  gap: 12px;
-  padding: 12px;
-  min-height: 0;
-}
-
-.left-panel {
-  width: 380px;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.right-panel {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-/* 响应式布局 */
-@media (max-width: 1200px) {
-  .left-panel {
-    width: 320px;
-  }
-}
-
-@media (max-width: 900px) {
-  .main-content {
-    flex-direction: column;
-  }
-  
-  .left-panel {
-    width: 100%;
-    height: 250px;
-  }
-  
-  .right-panel {
-    flex: 1;
-  }
+@media (max-width: 700px) {
+  .main-content { padding: 4px; gap: 4px; grid-template-rows: minmax(0, 1fr) 180px; }
 }

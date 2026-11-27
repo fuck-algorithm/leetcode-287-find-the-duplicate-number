@@ -58,7 +58,7 @@ const DataInput: React.FC<DataInputProps> = ({ onDataChange, currentData }) => {
   return (
     <div className="data-input-container">
       <div className="input-row">
-        <label className="input-label">输入数组：</label>
+        <label className="input-label">nums =</label>
         <input
           type="text"
           className={`input-field ${error ? 'input-error' : ''}`}
@@ -72,10 +72,9 @@ const DataInput: React.FC<DataInputProps> = ({ onDataChange, currentData }) => {
         </button>
       </div>
       
-      {error && <div className="error-message">{error}</div>}
-      
       <div className="examples-row">
-        <span className="examples-label">示例数据：</span>
+        {error && <span className="error-message">{error}</span>}
+        <span className="examples-label">样例</span>
         {EXAMPLE_DATA.map((example, index) => (
           <button
             key={index}

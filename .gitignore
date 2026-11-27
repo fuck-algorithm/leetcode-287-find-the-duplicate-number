@@ -31,6 +31,9 @@ dist-ssr
 # Testing
 coverage
 
+# Project-local status bar links
+server-url.txt
+
 # Environment
 .env
 .env.local

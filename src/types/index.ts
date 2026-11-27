@@ -2,6 +2,9 @@
 export interface AlgorithmStep {
   id: number;
   description: string;
+  operation: 'init' | 'read' | 'compare' | 'move' | 'match' | 'done';
+  narration: string;
+  anchorIds: string[];
   // 代码行高亮 - 支持多语言
   codeLines: {
     java: number[];
@@ -27,6 +30,12 @@ export interface CanvasState {
   linkedListNodes: LinkedListNode[];
   // 指针
   pointers: Pointer[];
+  phase?: 'cycle-detection' | 'entry-search' | 'complete';
+  slow?: number;
+  fast?: number;
+  pre1?: number;
+  pre2?: number;
+  meetingIndex?: number;
   // 箭头/连线
   arrows: Arrow[];
   // 标注文本

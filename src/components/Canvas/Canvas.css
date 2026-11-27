@@ -1,10 +1,12 @@
 .canvas-container {
   display: flex;
   flex-direction: column;
-  background: #1a1a2e;
-  border-radius: 8px;
+  background: #101d1b;
+  border: 1px solid #29423b;
+  border-radius: 10px;
   overflow: hidden;
   height: 100%;
+  min-height: 0;
   position: relative;
 }
 
@@ -12,67 +14,81 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
-  background: #16213e;
-  border-bottom: 1px solid #2d3748;
+  height: 32px;
+  flex: 0 0 32px;
+  padding: 0 10px;
+  background: #142522;
+  border-bottom: 1px solid #29423b;
 }
 
 .canvas-title {
-  color: #a0aec0;
-  font-size: 13px;
-  font-weight: 500;
+  color: #c0d4cd;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .canvas-hint {
-  color: #718096;
-  font-size: 11px;
+  color: #829b92;
+  font-size: 10px;
 }
 
 .canvas-svg {
+  width: 100%;
   flex: 1;
+  min-height: 0;
   cursor: grab;
-  background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 100%);
+  background-color: #0d1917;
+  background-image: radial-gradient(#29423b 0.7px, transparent 0.7px);
+  background-size: 18px 18px;
 }
 
 .canvas-svg:active {
   cursor: grabbing;
 }
 
-.result-badge {
-  position: absolute;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 12px 24px;
-  background: linear-gradient(135deg, #38a169 0%, #2f855a 100%);
-  border-radius: 8px;
-  color: white;
-  font-size: 18px;
-  font-weight: 600;
-  box-shadow: 0 4px 20px rgba(56, 161, 105, 0.4);
-  animation: fadeInUp 0.5s ease-out;
+.canvas-teaching {
+  flex: 0 0 auto;
+  padding: 7px 10px 8px;
+  border-top: 1px solid #29423b;
+  background: #13221f;
 }
 
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
+.teaching-topline, .canvas-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
-/* D3 元素样式 */
-.array-cell rect {
-  transition: fill 0.3s, stroke 0.3s;
-}
-
-.nodes circle {
-  transition: fill 0.3s, stroke 0.3s;
-}
-
-.arrows line {
-  transition: stroke 0.3s;
+.teaching-topline strong { color: #8eaaa0; font-size: 10px; font-weight: 600; }
+.operation-badge { padding: 2px 7px; border: 1px solid #4e8a74; border-radius: 999px; color: #a9dfc8; font-size: 10px; }
+.canvas-teaching p { margin: 5px 0; color: #d0ded9; font-size: 12px; line-height: 1.45; }
+.canvas-teaching .phase-explainer { color: #a8cabc; font-size: 11px; line-height: 1.5; margin: 4px 0; }
+.canvas-legend { color: #91a89f; font-size: 10px; flex-wrap: wrap; }
+.canvas-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.canvas-legend i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.legend-current { background: #dda944; }
+.legend-cycle { background: #315e52; }
+.legend-done { background: #17765b; }
+.canvas-metrics { margin-left: auto; color: #708b81; }
+.result-badge { margin-left: auto; padding: 3px 8px; border-radius: 999px; background: #17765b; color: #eafff5; font-size: 11px; font-weight: 600; }
+.function-edge { stroke: #66867b; stroke-width: 1.8; }
+.function-node circle { transition: fill 180ms ease, stroke 180ms ease; }
+.node-value { fill: #eff8f4; font-size: 14px; font-weight: 700; }
+.node-index { fill: #8da69c; font-size: 10px; }
+.node-sublabel { fill: #78b99d; font-size: 10px; }
+.array-title { fill: #c0d4cd; font-size: 13px; font-weight: 600; }
+.array-index, .array-caption { fill: #829b92; font-size: 10px; }
+.array-mapping path { stroke-width: 1; opacity: .55; }
+.array-mapping text { font-size: 9px; paint-order: stroke; stroke: #0d1917; stroke-width: 3px; }
+.mapping-key { fill: #9ab7ab; font-size: 10px; }
+.array-cell text { fill: #eff8f4; font-size: 15px; font-weight: 700; }
+.array-cell rect { stroke-width: 1px; }
+.cycle-entry-label { fill: #78d2aa; font-size: 11px; text-anchor: middle; }
+.annotation { paint-order: stroke; stroke: #0d1917; stroke-width: 4px; stroke-linejoin: round; }
+.graph-region rect { pointer-events: none; }
+.region-title { fill: #71958a; font-size: 11px; font-weight: 600; }
+.graph-annotation { fill: #71958a; font-size: 10px; paint-order: stroke; stroke: #0d1917; stroke-width: 4px; stroke-linejoin: round; }
+@media (prefers-reduced-motion: reduce) {
+  .function-node circle, .result-badge { transition: none; animation: none; }
 }

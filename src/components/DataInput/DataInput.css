@@ -1,30 +1,32 @@
 .data-input-container {
-  padding: 8px 16px;
-  background: #1a1a2e;
-  border-bottom: 1px solid #2d3748;
+  padding: 6px 12px;
+  background: #10201c;
+  border-bottom: 1px solid #29423b;
+  flex: 0 0 auto;
 }
 
 .input-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 
 .input-label {
-  color: #a0aec0;
-  font-size: 14px;
+  color: #a9c0b7;
+  font-size: 12px;
   white-space: nowrap;
 }
 
 .input-field {
   flex: 1;
-  max-width: 400px;
-  padding: 8px 12px;
-  border: 1px solid #4a5568;
+  min-width: 120px;
+  max-width: 460px;
+  padding: 6px 10px;
+  border: 1px solid #3a5c51;
   border-radius: 6px;
-  background: #2d3748;
-  color: #f7fafc;
-  font-size: 14px;
+  background: #172c27;
+  color: #e0eee8;
+  font-size: 12px;
   font-family: 'Monaco', 'Menlo', monospace;
   transition: border-color 0.2s;
 }
@@ -43,12 +45,12 @@
 }
 
 .random-btn {
-  padding: 8px 16px;
-  background: linear-gradient(135deg, #38a169 0%, #2f855a 100%);
+  padding: 6px 10px;
+  background: #18765a;
   border: none;
   border-radius: 6px;
   color: white;
-  font-size: 13px;
+  font-size: 11px;
   cursor: pointer;
   transition: all 0.2s;
   white-space: nowrap;
@@ -60,31 +62,30 @@
 }
 
 .error-message {
-  color: #fc8181;
-  font-size: 12px;
-  margin-top: 4px;
-  padding-left: 70px;
+  color: #f28a83;
+  font-size: 10px;
+  white-space: nowrap;
 }
 
 .examples-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 6px;
+  min-height: 24px;
 }
 
 .examples-label {
-  color: #718096;
-  font-size: 13px;
+  color: #7e9b90;
+  font-size: 10px;
 }
 
 .example-btn {
-  padding: 4px 12px;
-  background: #2d3748;
-  border: 1px solid #4a5568;
+  padding: 3px 8px;
+  background: #1b322c;
+  border: 1px solid #36564b;
   border-radius: 4px;
-  color: #e2e8f0;
-  font-size: 12px;
+  color: #c5d9d0;
+  font-size: 10px;
   cursor: pointer;
   transition: all 0.2s;
 }
