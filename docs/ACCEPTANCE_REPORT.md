@@ -87,6 +87,8 @@
 | 3 | E2E：进度条拖拽未跳到末尾；拖拽后无过渡帧 | P1 | 轨道只有 10px 且带 overflow 裁剪 | 轨道命中区 18px、改 pointer 事件 | 拖拽命中 | PASS |
 | 4 | 视觉：数组格子显示为黑块；矩形定位偏移 | P1 | rect 未命名类、坐标未减半宽 | 新增 node-box 与状态样式、rect 以中心定位 | 正常显示 | PASS |
 | 5 | 视觉：值域二分画面只占左上角 | P2 | 刻度与数组共用一套逻辑坐标 | 值域轴与数组各自铺满 1120px 再统一缩放 | 铺满画布 | PASS |
+| 6 | 线上：值域二分扫描帧把 mid/count 显示成 “—” | P1 | 指标按 decision==='init' 判断，扫描帧也属于 init | 改为按是否已取得 mid 判断，并补单测 | 线上指标正常 | PASS |
+| 7 | 线上：判定帧「保留左半」卡片压住 mid 徽标 | P2 | 标签偏移未给节点徽标留位 | 标签为徽标预留 16px；结果帧副标题改短 | 线上无重叠 | PASS |
 
 ## 质量评分（Rubric）
 
@@ -125,6 +127,12 @@ npm run qa:full   # guard + lint + type-check + build + test:coverage + test:e2e
 
 - 无
 
+## 线上验收（GitHub Pages）
+
+- 部署提交：`9b63a87`（工作流 `Deploy to GitHub Pages` 的 build-and-deploy job 成功）
+- 线上首页加载的构建资源：`/leetcode-287-find-the-duplicate-number/assets/index-*.js`（每次部署都会更新哈希）
+- 浏览器实测：两解法切换、逐帧步进、末帧答案（样例 1 得 2）、二维码 200、无 JS 报错
+
 ## 最终结论
 
-本次结论：PASS（等待 GitHub Pages 部署线上验收补充确认）
+- B1-B7 全部通过，结论为 `PASS`。
