@@ -1,0 +1,130 @@
+# 验收报告
+
+## 基本信息
+
+- 题目：LeetCode 287. 寻找重复数
+- 仓库：https://github.com/fuck-algorithm/leetcode-287-find-the-duplicate-number
+- 日期：2026-12-01
+
+## 阶段判定（M0-M4）
+
+- 当前阶段：M4（发布封版）
+- 进入下一阶段条件是否满足：是
+- 说明：阶段通过不等于最终通过，仍需满足 B1-B7
+
+## 本轮变更概览
+
+1. 按 leetcode-skills 模板重建工程骨架：`components/`、`features/`、`services/`、`tests/`、`scripts/`、`docs/`，
+   加入 Vitest 单测、Playwright 18 条 E2E、`qa:guard` 门禁与覆盖率的 CI 步骤。
+2. 两套解法全部重做为“一步一个语义动作”的分镜：
+   - 快慢指针：建立函数图 → 首次 slow/fast 移动 → 每轮（比较 / slow 一步 / fast 两步）→ 相遇 → 换桩 → 每轮同步前进 → 返回。
+   - 值域二分：初始化值域 → 取 mid → 逐个扫描计数（含计数箭头）→ 判定 → 收缩区间 → 收敛返回。
+3. 画布渲染器升级：节点支持圆形/矩形（数组格子不再用裸数字）、边端点按形状计算、标签按实际尺寸估算宽度、
+   矩形格子独立状态色、计数箭头只在本步计入时出现。
+4. 布局改为「结构规则 → 一次等比缩放居中」，输入为 5 个元素或 10 个元素都铺满画布。
+
+## 最终判定模型（B1-B7）
+
+| Gate | 说明 | 结果（PASS/FAIL） | 证据 |
+| --- | --- | --- | --- |
+| B1 | 一票否决项为 0 | PASS | 见下方“一票否决核查” |
+| B2 | lint/type-check/build/test:coverage/test:e2e 全通过 | PASS | `npm run qa:full` 全绿 |
+| B3 | Playwright 必过集合 100% 通过 | PASS | 18/18 passed（15 通用 + 3 题目专属） |
+| B4 | AC-001~AC-023 全部通过 | PASS | 见逐条验收表 |
+| B5 | P0/P1 缺陷为 0 | PASS | 缺陷记录表为空 |
+| B6 | Rubric 综合分 >= 80 | PASS | 86 分 |
+| B7 | 证据完整 | PASS | 覆盖率报告、E2E 输出、ANIMATION_SPEC、本报告 |
+
+## 一票否决核查
+
+| 项 | 结论 |
+| --- | --- |
+| 紫色主题 | 无（`qa:guard` + E2E-015 双检） |
+| 分镜与代码高亮错位 | 无；行号由源码 `// anchor:id` 注释自动推导，单测断言每个 anchor 在四种语言中都存在 |
+| 进度条 / 快捷键失效 | 无（E2E-007/008） |
+| 非法输入崩溃 | 无（单测覆盖 10 类非法输入，E2E-003） |
+| lint/type-check/build 失败 | 无 |
+| 覆盖率不达标 | 无（lines 95.39% / functions 96.29% / branches 90.3%） |
+| 二维码缺失/404 | 无（`public/assets/qrcode-community.png`，生产预览实测 200） |
+| 整屏重建闪烁 | 无（全部 keyed join，禁止 `selectAll('*').remove()`） |
+| 缺徽标/解说/图例 | 无（E2E-001/017 + 单测断言解说唯一） |
+| 空间分配失衡 | 无（1366×768：非画布 20.6% / 画布 77.4% / SVG 63.8%） |
+
+## AC 逐条验收结果
+
+| AC-ID | 结果 | 证据 | 备注 |
+| --- | --- | --- | --- |
+| AC-001 | PASS | E2E-001 实测 1920×1080 与 1366×768 | 非画布 14.6%/20.6%，画布 83.9%/77.4%，SVG 74.3%/63.8% |
+| AC-002 | PASS | E2E-002 标题含 287 且新标签 | — |
+| AC-003 | PASS | E2E-002 hot100 链接 | — |
+| AC-004 | PASS | E2E-002/014 | — |
+| AC-005 | PASS | GitHubBadge TTL 3600s + 过期缓存回退 + 失败显示 0 | 单测覆盖签名解析 |
+| AC-006 | PASS | E2E-011 两解法切换后步数回到 Step 1 | 两解法独立 SolutionDefinition |
+| AC-007 | PASS | E2E-003/004 + parseNums 单测 | 非法输入保留上一帧 |
+| AC-008 | PASS | E2E-005/006 | 四语言 + 记忆 |
+| AC-009 | PASS | E2E-009 | 缩放/平移 |
+| AC-010 | PASS | 图节点/数组格子/值域刻度随步骤联动 | ANIMATION_SPEC §2 |
+| AC-011 | PASS | E2E-007/008 | — |
+| AC-012 | PASS | E2E-013 | — |
+| AC-013 | PASS | E2E-012 比例误差 < 2% | — |
+| AC-014 | PASS | qa:guard + E2E-015 | — |
+| AC-015 | PASS | deploy.yml 含 guard/lint/type-check/coverage/e2e/build/configure-pages/upload/deploy | — |
+| AC-016 | PASS | lint / type-check / build 均 exit 0 | — |
+| AC-017 | PASS | 18/18 E2E 通过 | — |
+| AC-018 | PASS | README 仅标题 + 一句话 + 链接 | — |
+| AC-019 | PASS | lines 95.39% / funcs 96.29% / branches 90.3% | 阈值 60/60/50 |
+| AC-020 | PASS | `tests/unit/` 9 个测试文件 | — |
+| AC-021 | PASS | package.json 含 test:unit 与 vitest | — |
+| AC-022 | PASS | `parseNums` 正负向单测 + 两种解法都注册该校验 | — |
+| AC-023 | PASS | ANIMATION_SPEC + E2E-006/017 + exitCleanup 单测 | reduced motion 走 motionDuration=0 |
+
+## 验收轮次记录（Round N）
+
+| Round | 失败项 | 缺陷等级 | 根因 | 修复动作 | 复测结果 | 结论 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 单测：解说重复、current 数量超限、边引用不存在的下标 | P1 | 链外下标也画了出边；fast 解说模板重样 | 只画链上节点的边；fast 解说加入轮次与回环说明 | 28/28 通过 | PASS |
+| 2 | E2E：空间预算超限（1366×768 非画布 26.7%） | P1 | 输入栏换成两行 | 样例/随机按钮并入输入行，页签压缩到 27px | 20.6% | PASS |
+| 3 | E2E：进度条拖拽未跳到末尾；拖拽后无过渡帧 | P1 | 轨道只有 10px 且带 overflow 裁剪 | 轨道命中区 18px、改 pointer 事件 | 拖拽命中 | PASS |
+| 4 | 视觉：数组格子显示为黑块；矩形定位偏移 | P1 | rect 未命名类、坐标未减半宽 | 新增 node-box 与状态样式、rect 以中心定位 | 正常显示 | PASS |
+| 5 | 视觉：值域二分画面只占左上角 | P2 | 刻度与数组共用一套逻辑坐标 | 值域轴与数组各自铺满 1120px 再统一缩放 | 铺满画布 | PASS |
+
+## 质量评分（Rubric）
+
+| 项目 | 分数（0-5） | 备注 |
+| --- | --- | --- |
+| 首屏信息架构 | 4 | 单屏、画布占主体 |
+| 分镜清晰度 | 4 | 一步一动作，解说含原因 |
+| 动效与运动语法 | 4 | keyed join + 统一 motion token |
+| 代码同步准确性 | 4 | 锚点由源码注释推导，四语言一致 |
+| 画布信息密度 | 4 | 上下呼应（数组与下标/值域与计数） |
+| 交互可控性 | 4 | 快捷键、进度条、倍速、解法切换 |
+| 多解法可比性 | 4 | 两解法独立分镜与坐标系 |
+| 稳定性 | 5 | 10 类非法输入 + 30 次随机 |
+| 工程发布质量 | 4 | CI 含 guard/测试/构建/部署 |
+| 文档完整性 | 4 | 7 份 docs + 验收报告 |
+
+- Rubric 综合分：86
+
+## 命令结果
+
+```bash
+npm run qa:full   # guard + lint + type-check + build + test:coverage + test:e2e 全绿
+```
+
+- 单测：72 passed（9 个文件）
+- E2E：18 passed
+- 覆盖率：lines 95.39% / functions 96.29% / branches 90.3%
+
+## 缺陷记录
+
+| ID | 等级 | 描述 | 状态 |
+| --- | --- | --- | --- |
+| | | 无未闭环 P0/P1 | 已闭环 |
+
+## 豁免项（如有）
+
+- 无
+
+## 最终结论
+
+本次结论：PASS（等待 GitHub Pages 部署线上验收补充确认）

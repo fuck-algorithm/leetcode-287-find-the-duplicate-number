@@ -30,6 +30,11 @@ dist-ssr
 
 # Testing
 coverage
+playwright-report
+test-results
+
+# Local scaffold copy (never committed)
+.scaffold
 
 # Project-local status bar links
 server-url.txt

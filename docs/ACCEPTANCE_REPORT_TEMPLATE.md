@@ -1,27 +1,105 @@
-# 验收记录（Round 1）
+# 验收报告
 
-## 结果：FAIL
+## 基本信息
 
-本轮聚焦页面统一风格与 Floyd 演示可读性；当前仓库基线缺少单元测试、Playwright 验收矩阵与完整 AC 文档，不能依据 LeetCode Skill 的 B1–B7 判定 PASS。
+- 题目：LeetCode 287. 寻找重复数
+- 仓库：https://github.com/fuck-algorithm/leetcode-287-find-the-duplicate-number
+- 提交：{commit_sha}
+- 日期：{date}
 
-| 门禁 | 结果 | 证据 |
-|---|---|---|
-| B1 一票否决 | 待完整审查 | 本轮已移除新界面紫色强调，使用绿/琥珀语义色 |
-| B2 lint/type-check/build/coverage/e2e | 部分通过 | `npm run build`、`npm run lint` 通过；coverage/e2e scripts 尚不存在 |
-| B3 15 条 Playwright 用例 | FAIL | 当前仓库没有 Playwright 测试套件；仅执行浏览器冒烟交互 |
-| B4 AC-001~AC-023 | FAIL | 当前仓库尚无 AC 清单及所需能力的完整证据 |
-| B5 P0/P1 | 未完成完整缺陷分级 | 浏览器冒烟无 JS 运行错误，默认输入能播放到答案 |
-| B6 Rubric >=80 | 未评分 | 需完整验收标准与证据 |
-| B7 证据完整 | FAIL | 尚缺 1x 录屏、相邻帧对比和全量验收证据 |
+## 阶段判定（M0-M4）
 
-## 本轮验证
+- 当前阶段：{stage}
+- 进入下一阶段条件是否满足：{yes_or_no}
+- 说明：阶段通过不等于最终通过，仍需满足 B1-B7
 
-- `npm run build`：通过，Vite 输出生产构建。
-- `npm run lint`：通过。
-- `git diff --check`：通过。
-- Playwright 浏览器冒烟（1366×768）：5 个稳定节点、5 条函数边；单步 operation/narration 更新；播放到步骤 11/11 并显示“重复数 2”；页面无纵向滚动；reduced-motion 下 CSS 时长为 0.01ms；无 pageerror。
-- Claude Code 状态栏验证：状态栏输出包含项目 GitHub 链接及线上 web URL。
+## 最终判定模型（B1-B7）
 
-## 遗留项
+| Gate | 说明 | 结果（PASS/FAIL） | 证据 |
+| --- | --- | --- | --- |
+| B1 | 一票否决项为 0 |  |  |
+| B2 | lint/type-check/build/test:coverage/test:e2e 全通过 |  |  |
+| B3 | Playwright 必过集合（15 条）100% 通过 |  |  |
+| B4 | AC-001~AC-023 全部通过 |  |  |
+| B5 | P0/P1 缺陷为 0 |  |  |
+| B6 | Rubric 综合分 >= 80 |  |  |
+| B7 | 证据完整（命令/截图/闭环记录） |  |  |
 
-需补齐规范要求的测试框架、15 条 Playwright 用例、AC-001~AC-023 清单与证据、Rubric 评分、更多输入边界用例及 1x 录屏后，重新执行 B1–B7。
+## AC 逐条验收结果（必须逐项填写）
+
+| AC-ID | 结果 | 证据 | 备注 |
+| --- | --- | --- | --- |
+| AC-001 |  |  |  |
+| AC-002 |  |  |  |
+| AC-003 |  |  |  |
+| AC-004 |  |  |  |
+| AC-005 |  |  |  |
+| AC-006 |  |  |  |
+| AC-007 |  |  |  |
+| AC-008 |  |  |  |
+| AC-009 |  |  |  |
+| AC-010 |  |  |  |
+| AC-011 |  |  |  |
+| AC-012 |  |  |  |
+| AC-013 |  |  |  |
+| AC-014 |  |  |  |
+| AC-015 |  |  |  |
+| AC-016 |  |  |  |
+| AC-017 |  |  |  |
+| AC-018 |  |  |  |
+| AC-019 |  |  |  |
+| AC-020 |  |  |  |
+| AC-021 |  |  |  |
+| AC-022 |  |  |  |
+| AC-023 |  |  |  |
+
+## 验收轮次记录（Round N）
+
+| Round | 失败项 | 缺陷等级 | 根因 | 修复动作 | 复测结果 | 结论 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 |  |  |  |  |  |  |
+
+## 质量评分（Rubric）
+
+| 项目 | 分数（0-5） | 备注 |
+| --- | --- | --- |
+| 首屏信息架构 |  |  |
+| 分镜清晰度 |  |  |
+| 动效与运动语法 |  |  |
+| 代码同步准确性 |  |  |
+| 画布信息密度 |  |  |
+| 交互可控性 |  |  |
+| 多解法可比性 |  |  |
+| 稳定性 |  |  |
+| 工程发布质量 |  |  |
+| 文档完整性 |  |  |
+
+- Rubric 综合分：{score}
+
+## 命令结果
+
+```bash
+npm run qa:guard
+npm run lint
+npm run type-check
+npm run build
+npm run test:coverage
+npm run test:e2e
+```
+
+## 缺陷记录
+
+| ID | 等级 | 描述 | 状态 |
+| --- | --- | --- | --- |
+|  |  |  |  |
+
+## 豁免项（如有）
+
+- {none_or_items}
+
+## 最终结论
+
+- `PASS`：B1-B7 全部通过
+- `FAIL`：任一 Gate 失败
+
+本次结论：{PASS_or_FAIL}
