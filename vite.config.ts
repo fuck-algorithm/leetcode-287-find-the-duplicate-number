@@ -1,12 +1,27 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
 
-// https://vite.dev/config/
+const MIN_PORT = 30000;
+const MAX_PORT = 65535;
+
+function pickPort(): number {
+  const fromEnv = Number(process.env.PORT ?? '');
+  if (Number.isInteger(fromEnv) && fromEnv >= MIN_PORT && fromEnv <= MAX_PORT) {
+    return fromEnv;
+  }
+  return Math.floor(Math.random() * (MAX_PORT - MIN_PORT + 1)) + MIN_PORT;
+}
+
+const appBase = process.env.VITE_APP_BASE ?? '/leetcode-287-find-the-duplicate-number/';
+
 export default defineConfig({
   plugins: [react()],
-  base: '/leetcode-287-find-the-duplicate-number/',
+  base: appBase,
   server: {
-    port: 59312,
-    strictPort: true
+    port: pickPort(),
+    strictPort: false
+  },
+  preview: {
+    port: pickPort()
   }
-})
+});
