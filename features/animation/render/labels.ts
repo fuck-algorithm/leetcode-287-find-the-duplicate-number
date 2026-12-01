@@ -26,17 +26,21 @@ function labelSize(label: CanvasLabel): { width: number; height: number } {
   };
 }
 
+/** 节点上方若已有徽标（如 mid / 相遇），标签要给徽标让出位置。 */
+const BADGE_CLEARANCE = 16;
+
 /** 按标签实际尺寸与节点半径计算偏移，避免长文案压住节点。 */
 function labelOffset(label: CanvasLabel, target: CanvasNode): { dx: number; dy: number } {
   const size = labelSize(label);
   const half = nodeHalfSize(target);
+  const topExtra = target.badge ? BADGE_CLEARANCE : 0;
   switch (label.position) {
     case 'left':
       return { dx: -(size.width / 2 + half.halfWidth + LABEL_GAP), dy: 0 };
     case 'right':
       return { dx: size.width / 2 + half.halfWidth + LABEL_GAP, dy: 0 };
     case 'top':
-      return { dx: 0, dy: -(size.height / 2 + half.halfHeight + LABEL_GAP) };
+      return { dx: 0, dy: -(size.height / 2 + half.halfHeight + LABEL_GAP + topExtra) };
     default:
       return { dx: 0, dy: size.height / 2 + half.halfHeight + LABEL_GAP };
   }
@@ -48,6 +52,7 @@ function leaderLine(label: CanvasLabel, target: CanvasNode): { x1: number; y1: n
   const offset = labelOffset(label, target);
   const edge = nodeHalfSize(target);
   if (label.position === 'top') {
+    // 引导线停在徽标上方，避免与徽标文字交叠
     return { x1: 0, y1: size.height / 2, x2: 0, y2: -offset.dy - edge.halfHeight - 3 };
   }
   if (label.position === 'bottom') {

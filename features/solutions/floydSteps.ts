@@ -351,7 +351,7 @@ export function buildFloydSteps(nums: Nums): AlgorithmStep[] {
         if (value === duplicate) acc[index] = 'done';
         return acc;
       }, {}),
-      sublabels: { [duplicate]: `nums[${duplicate}]=${duplicate} 是重复值` }
+      sublabels: { [duplicate]: '重复值' }
     }),
     {
       edges: edgesView(),
