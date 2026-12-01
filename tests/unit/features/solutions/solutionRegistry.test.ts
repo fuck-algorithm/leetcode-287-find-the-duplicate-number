@@ -168,6 +168,22 @@ describe('step frames', () => {
     }
   });
 
+  it('值域二分取到 mid 之后，每一帧都显示 mid 与 count', () => {
+    const steps = buildStepsFor('value-range', parseOrDefault('[1,3,4,2,2]'));
+    for (const step of steps) {
+      const midMetric = step.frame.metrics?.find((metric) => metric.label === 'mid');
+      const countMetric = step.frame.metrics?.find((metric) => metric.label === 'count');
+      expect(midMetric).toBeDefined();
+      expect(countMetric).toBeDefined();
+      if (step.title.includes('初始化')) {
+        expect(midMetric?.value).toBe('—');
+      } else {
+        expect(midMetric?.value).not.toBe('—');
+        expect(countMetric?.value).not.toBe('—');
+      }
+    }
+  });
+
   it('最后一帧给出正确答案', () => {
     for (const raw of allInputs.slice(0, 4)) {
       const nums = parseOrDefault(raw);

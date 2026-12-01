@@ -199,8 +199,9 @@ export function buildRangeSteps(nums: Nums): AlgorithmStep[] {
         labels: input.labels ?? [rangeBox(geometry, input.low, input.high)],
         metrics: [
           { label: '候选值域', value: `[${input.low}, ${input.high}]` },
-          { label: 'mid', value: input.decision === 'init' ? '—' : input.mid },
-          { label: 'count', value: input.decision === 'init' ? '—' : input.count }
+          // 只要本轮已经取过 mid，就持续显示 mid 与累计 count；只有初始化帧还没取中点。
+          { label: 'mid', value: input.mid > 0 ? input.mid : '—' },
+          { label: 'count', value: input.mid > 0 ? input.count : '—' }
         ],
         notes: input.notes
       })
