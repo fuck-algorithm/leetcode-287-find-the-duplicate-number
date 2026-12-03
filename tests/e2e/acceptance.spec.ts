@@ -380,7 +380,7 @@ test.describe('287 题目专属用例', () => {
     await page.getByRole('button', { name: /一条，因此会沿环追上/ }).click();
     await page.getByRole('button', { name: '继续' }).click();
     await page.getByRole('button', { name: /两者等速走/ }).click();
-    await expect(page.getByTestId('comprehension-feedback')).toContainText('2+1=3');
+    await expect(page.getByTestId('comprehension-feedback')).toContainText('a+b=4=2C');
     await page.getByRole('button', { name: '查看结果' }).click();
     await expect(page.getByTestId('comprehension-delta')).toContainText('前测 4/4 → 复测 3/4');
   });

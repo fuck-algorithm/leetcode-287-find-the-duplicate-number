@@ -300,13 +300,14 @@ export function buildFloydSteps(nums: Nums): AlgorithmStep[] {
   let pre1 = 0;
   let pre2 = meet;
   const prefixDistance = layout.prefix.length;
-  const cycleDistance = gap(layout, meet, layout.entry);
+  const meetToEntryDistance = gap(layout, meet, layout.entry);
+  const entryToMeetDistance = (layout.cycle.length - meetToEntryDistance) % layout.cycle.length;
   add(
     {
       title: '换桩：一个回到格子 0，一个留在相遇点',
-      description: `pre1 回到格子 0，pre2 留在格子 ${meet}，之后两个指针每次各跳一格。`,
+      description: `pre1 回到格子 0，pre2 留在相遇格子 ${meet}；之后各走一步，在入口重逢。`,
       operation: 'init',
-      narration: `看画面上两段距离：起点到入口是 ${prefixDistance} 步，相遇点沿环到入口是 ${cycleDistance} 步；两段相加是 ${prefixDistance + cycleDistance} 步，正好等于 ${Math.round((prefixDistance + cycleDistance) / layout.cycle.length)} 圈。各走 ${prefixDistance} 步时，pre1 到入口；pre2 也正好绕整圈落在入口。`,
+      narration: `看画面上的距离：起点到入口 a=${prefixDistance} 步；入口沿环到相遇点 b=${entryToMeetDistance} 步；环长 C=${layout.cycle.length}。相遇时 fast 比 slow 多走了整圈，所以 a+b=${prefixDistance + entryToMeetDistance}=${Math.round((prefixDistance + entryToMeetDistance) / layout.cycle.length)}C。也就是相遇点再走 a 步会和起点指针同时到入口。`,
       binding: { anchorIds: ['phase2'], variables: { pre1: 0, pre2: meet } }
     },
     {
@@ -315,8 +316,8 @@ export function buildFloydSteps(nums: Nums): AlgorithmStep[] {
     },
     {
       labels: [
-        callout('anchor', 'a0', 'pre1 回到起点', `到入口 ${layout.entry} 需 ${prefixDistance} 步`),
-        callout('meet-distance', `a${meet}`, `pre2 留在相遇点 ${meet}`, `沿环 ${cycleDistance} 步到入口`, 'top', 'warning')
+        callout('anchor', 'a0', 'pre1 回到起点', `a=${prefixDistance} 步到入口 ${layout.entry}`),
+        callout('meet-distance', `a${meet}`, `pre2 留在相遇点 ${meet}`, `入口沿环到此 b=${entryToMeetDistance} 步`, 'top', 'warning')
       ],
       metrics: [
         { label: 'pre1', value: 0 },

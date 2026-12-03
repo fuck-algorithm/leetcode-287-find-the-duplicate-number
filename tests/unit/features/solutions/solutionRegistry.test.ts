@@ -174,11 +174,14 @@ describe('step frames', () => {
       const layout = buildCycleLayout(nums);
       const steps = buildStepsFor('floyd', nums);
       const meet = Number(steps.find((step) => step.operation === 'match')?.frame.metrics?.find((metric) => metric.label === '相遇点')?.value);
-      const cycleDistance = (layout.cycle.indexOf(layout.entry) - layout.cycle.indexOf(meet) + layout.cycle.length) % layout.cycle.length;
+      const meetToEntry = (layout.cycle.indexOf(layout.entry) - layout.cycle.indexOf(meet) + layout.cycle.length) % layout.cycle.length;
+      const entryToMeet = (layout.cycle.length - meetToEntry) % layout.cycle.length;
       const distanceFrame = steps.find((step) => step.title.startsWith('换桩'));
-      expect(distanceFrame?.narration).toContain(`起点到入口是 ${layout.prefix.length} 步`);
-      expect(distanceFrame?.narration).toContain(`相遇点沿环到入口是 ${cycleDistance} 步`);
-      expect(distanceFrame?.narration).toContain(`正好等于 ${Math.round((layout.prefix.length + cycleDistance) / layout.cycle.length)} 圈`);
+      const circles = (layout.prefix.length + entryToMeet) / layout.cycle.length;
+      expect(distanceFrame?.narration).toContain(`起点到入口 a=${layout.prefix.length} 步`);
+      expect(distanceFrame?.narration).toContain(`入口沿环到相遇点 b=${entryToMeet} 步`);
+      expect(Number.isInteger(circles)).toBe(true);
+      expect(distanceFrame?.narration).toContain(`a+b=${layout.prefix.length + entryToMeet}=${circles}C`);
     }
   });
 

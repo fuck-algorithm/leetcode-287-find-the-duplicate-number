@@ -39,6 +39,8 @@ describe('FloydComprehensionCheck', () => {
     completeQuestions('post');
     expect(screen.getByTestId('comprehension-delta')).toHaveTextContent('前测 4/4 → 复测 4/4');
     expect(screen.getByTestId('comprehension-result')).not.toHaveTextContent('本次作答有所提升');
+    expect(screen.getByTestId('comprehension-result')).not.toHaveTextContent('a+b=4=2C');
+    expect(screen.getByTestId('comprehension-result')).not.toHaveTextContent('2+1=3=C');
   });
 
   it('lets the learner close the check', () => {
