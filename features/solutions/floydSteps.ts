@@ -207,34 +207,34 @@ export function buildFloydSteps(nums: Nums): AlgorithmStep[] {
     const anchorId = round === 0 ? 'fast-2' : 'fast-step';
     add(
       {
-        title: `fast 第一步：${from} → ${middle}`,
-        description: `fast 先读取格子 ${from} 的值 ${middle}，只跳到中间格 ${middle}。`,
-        operation: 'move',
-        narration: `第 ${round} 轮，fast 先读取格子 ${from} 里的 ${middle}，只走第一格；因此它现在停在 ${middle}，还剩一步。`,
-        binding: { anchorIds: [anchorId], variables: { slow: slowIndex, fast: middle, round } }
+        title: `fast 读取第一跳：${from} → ${middle}`,
+        description: `计算 nums[nums[${from}]] 时，先读到中间下标 ${middle}；fast 尚未更新。`,
+        operation: 'read',
+        narration: `第 ${round} 轮，代码先读取格子 ${from} 里的 ${middle}，作为下一次查表的下标；这只是中间值，fast 仍停在 ${from}，还没有完成赋值。`,
+        binding: { anchorIds: [anchorId], variables: { slow: slowIndex, fast: from, middle, round } }
       },
       {
-        statuses: middle === slowIndex ? { [from]: 'visited', [middle]: 'current' } : { [from]: 'visited', [middle]: 'current', [slowIndex]: 'compare' },
-        badges: middle === slowIndex ? { [middle]: 'slow=fast' } : { [middle]: 'fast', [slowIndex]: 'slow' },
+        statuses: slowIndex === from ? { [from]: 'current' } : { [from]: 'current', [slowIndex]: 'compare' },
+        badges: slowIndex === from ? { [from]: 'slow=fast' } : { [from]: 'fast', [slowIndex]: 'slow' },
         activeEdges: [from]
       },
-      { metrics: [{ label: 'slow', value: slowIndex }, { label: 'fast', value: middle }, { label: '本轮还需跳', value: 1 }] }
+      { metrics: [{ label: 'slow', value: slowIndex }, { label: 'fast', value: from }, { label: '临时读取', value: middle }] }
     );
     visitedEdges.add(from);
     revealedEdges.add(from);
 
     add(
       {
-        title: `fast 第二步：${middle} → ${to}`,
-        description: `fast 再读取格子 ${middle} 的值 ${to}，完成本轮第二次跳转。`,
+        title: `fast 更新落点：${from} → ${to}`,
+        description: `再用中间下标 ${middle} 查到 ${to}，fast 一次赋值后直接落在 ${to}。`,
         operation: 'move',
-        narration: `第 ${round} 轮，fast 读取中间格 ${middle} 里的 ${to}，再跳到 ${to}；两条边都走完，所以本轮比 slow 多走一条边。`,
+        narration: `第 ${round} 轮中，第一跳得到的 ${middle} 只是查表下标；代码再读格子 ${middle} 得到 ${to}，然后才把 fast 更新为 ${to}。因此 fast 一次更新跨过两条边，slow 只跨一条。`,
         binding: { anchorIds: [anchorId], variables: { slow: slowIndex, fast: to, round } }
       },
       {
-        statuses: { [from]: 'visited', [middle]: 'visited', [to]: 'current', ...(to !== slowIndex ? { [slowIndex]: 'compare' as const } : {}) },
+        statuses: { [from]: 'visited', [to]: 'current', ...(to !== slowIndex ? { [slowIndex]: 'compare' as const } : {}) },
         badges: to === slowIndex ? { [to]: 'slow=fast' } : { [to]: 'fast', [slowIndex]: 'slow' },
-        activeEdges: [middle]
+        activeEdges: [from, middle]
       },
       { metrics: [{ label: 'slow', value: slowIndex }, { label: 'fast', value: to }, { label: '本轮还需跳', value: 0 }] }
     );
@@ -256,7 +256,7 @@ export function buildFloydSteps(nums: Nums): AlgorithmStep[] {
         title: `第 ${round} 轮开始：fast 追上来了吗`,
         description: `slow 在格子 ${slow}，fast 在格子 ${fast}，位置不同，继续。`,
         operation: 'compare',
-        narration: `slow 在格子 ${slow}、fast 在格子 ${fast}：${insideCycle(layout, slow, fast) ? '两者都在环里，fast 每轮多走一条弧线，距离只差 ' + gap(layout, slow, fast) + ' 格' : 'fast 还没进环，到环里之后才会拉开差距'}。`,
+        narration: `slow 当前停在 ${slow}，fast 当前停在 ${fast}。${insideCycle(layout, slow, fast) ? `两者已在环里；fast 每轮实际多走一条边，沿环方向追近，当前相差 ${gap(layout, slow, fast)} 格。` : 'fast 还在前缀路上；进入环后，才开始沿环追近 slow。'} fast 的中间下标只是查表过程，不是停靠位置。`,
         binding: { anchorIds: ['while'], variables: { slow, fast, round } }
       },
       {

@@ -203,9 +203,18 @@ describe('step frames', () => {
     expect(activeMove?.frame.arrows.filter((arrow) => arrow.text)).toHaveLength(1);
     expect(activeMove?.frame.arrows.find((arrow) => arrow.text)?.text).toBe('0 → 1');
 
-    const fastMoves = steps.filter((step) => step.title.startsWith('fast 第'));
-    expect(fastMoves.slice(0, 2).map((step) => step.title)).toEqual(['fast 第一步：0 → 1', 'fast 第二步：1 → 3']);
-    expect(fastMoves.slice(0, 2).every((step) => step.frame.arrows.filter((arrow) => arrow.text).length === 1)).toBe(true);
+    const compareFrame = steps.find((step) => step.operation === 'compare' && step.title.startsWith('第 1 轮开始'));
+    expect(compareFrame?.narration).toContain('中间下标只是查表过程，不是停靠位置');
+
+    const fastReads = steps.filter((step) => step.title.startsWith('fast 读取第一跳：'));
+    const fastMoves = steps.filter((step) => step.title.startsWith('fast 更新落点：'));
+    expect(fastReads[0].title).toBe('fast 读取第一跳：0 → 1');
+    expect(fastReads[0].frame.nodes.find((node) => node.badge === 'fast')?.id).toBe('a0');
+    expect(fastReads[0].frame.metrics?.find((metric) => metric.label === '临时读取')?.value).toBe(1);
+    expect(fastMoves[0].title).toBe('fast 更新落点：0 → 3');
+    expect(fastMoves[0].frame.nodes.find((node) => node.badge === 'fast')?.id).toBe('a3');
+    expect(fastReads[0].frame.arrows.filter((arrow) => arrow.text)).toHaveLength(1);
+    expect(fastMoves[0].frame.arrows.filter((arrow) => arrow.text)).toHaveLength(2);
 
     const secondPhaseMoves = steps.filter((step) => step.title.startsWith('第二阶段第 1 轮：'));
     expect(secondPhaseMoves.map((step) => step.title)).toEqual([
