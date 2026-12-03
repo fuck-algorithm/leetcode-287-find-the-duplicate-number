@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildStepsFor, createSolutionRegistry, DEFAULT_SAMPLE, parseOrDefault } from '../../../../features/solutions/registry';
 import { parseNums, randomNums } from '../../../../features/solutions/validate';
 import { anchorMapFromSource } from '../../../../features/solutions/codes';
+import { buildCycleLayout } from '../../../../features/solutions/layout';
 
 const VALID_INPUTS = ['[1,3,4,2,2]', '[3,1,3,4,2]', '[3,3,3,3,3]', '[2,5,9,6,9,3,8,9,7,1]', '1,3,4,2,2'];
 const INVALID_INPUTS: Array<[string, string]> = [
@@ -165,6 +166,52 @@ describe('step frames', () => {
         const stable = reused.filter((node) => previous.get(node.id) === `${node.x},${node.y}`);
         expect(stable.length / current.length).toBeGreaterThanOrEqual(0.6);
       }
+    }
+  });
+
+  it('Floyd 换桩帧展示当前输入的入口距离关系', () => {
+    for (const nums of [[1, 3, 4, 2, 2], [3, 1, 3, 4, 2], [3, 3, 3, 3, 3]]) {
+      const layout = buildCycleLayout(nums);
+      const steps = buildStepsFor('floyd', nums);
+      const meet = Number(steps.find((step) => step.operation === 'match')?.frame.metrics?.find((metric) => metric.label === '相遇点')?.value);
+      const cycleDistance = (layout.cycle.indexOf(layout.entry) - layout.cycle.indexOf(meet) + layout.cycle.length) % layout.cycle.length;
+      const distanceFrame = steps.find((step) => step.title.startsWith('换桩'));
+      expect(distanceFrame?.narration).toContain(`起点到入口是 ${layout.prefix.length} 步`);
+      expect(distanceFrame?.narration).toContain(`相遇点沿环到入口是 ${cycleDistance} 步`);
+      expect(distanceFrame?.narration).toContain(`正好等于 ${Math.round((layout.prefix.length + cycleDistance) / layout.cycle.length)} 圈`);
+    }
+  });
+
+  it('Floyd 只逐步揭示走过的弧线，且当前动作弧线有明确起终点', () => {
+    const steps = buildStepsFor('floyd', parseOrDefault('[1,3,4,2,2]'));
+    const initialArrows = steps[0].frame.arrows;
+    expect(initialArrows).toHaveLength(1);
+    expect(initialArrows[0].text).toBeUndefined();
+
+    const routeReveal = steps[2];
+    expect(routeReveal.operation).toBe('visit');
+    expect(routeReveal.frame.arrows.length).toBeGreaterThan(steps[1].frame.arrows.length);
+    const loopFrame = steps.find((step) => step.title.startsWith('闭环：'));
+    expect(loopFrame?.operation).toBe('visit');
+    expect(loopFrame?.frame.nodes.some((node) => node.status === 'current')).toBe(true);
+    expect(loopFrame?.frame.labels.some((label) => label.text.includes('入口'))).toBe(true);
+
+    const activeMove = steps.find((step) => step.title === 'slow 跳一格：格子 0 里是 1');
+    expect(activeMove?.frame.arrows.filter((arrow) => arrow.text)).toHaveLength(1);
+    expect(activeMove?.frame.arrows.find((arrow) => arrow.text)?.text).toBe('0 → 1');
+
+    const fastMoves = steps.filter((step) => step.title.startsWith('fast 第'));
+    expect(fastMoves.slice(0, 2).map((step) => step.title)).toEqual(['fast 第一步：0 → 1', 'fast 第二步：1 → 3']);
+    expect(fastMoves.slice(0, 2).every((step) => step.frame.arrows.filter((arrow) => arrow.text).length === 1)).toBe(true);
+
+    const secondPhaseMoves = steps.filter((step) => step.title.startsWith('第二阶段第 1 轮：'));
+    expect(secondPhaseMoves.map((step) => step.title)).toEqual([
+      '第二阶段第 1 轮：pre1 跳一格',
+      '第二阶段第 1 轮：pre2 跳一格'
+    ]);
+    for (const step of secondPhaseMoves) {
+      expect(step.frame.arrows.filter((arrow) => arrow.text)).toHaveLength(1);
+      expect(step.frame.nodes.filter((node) => node.status === 'current')).toHaveLength(1);
     }
   });
 

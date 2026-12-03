@@ -150,7 +150,7 @@ export function VisualizationCanvas({ data, step, totalSteps, solutionName, spee
           {narration}
         </p>
         <div className="canvas-notes" data-testid="canvas-notes">
-          {step.frame.notes.map((note, index) => (
+          {step.frame.notes.slice(0, 2).map((note, index) => (
             <span key={`${index}-${note}`} className="note-item">
               {note}
             </span>

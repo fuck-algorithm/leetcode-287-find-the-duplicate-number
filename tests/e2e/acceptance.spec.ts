@@ -228,7 +228,6 @@ test.describe('Algorithm Visualization Acceptance', () => {
     await page.mouse.up();
 
     const step = parseStepText(await page.getByTestId('timeline-meta').innerText());
-    // 90% 的位置至少越过总步数的一半，跳步必须真的生效。
     expect(step.current).toBeGreaterThan(Math.floor(step.total / 2));
   });
 
@@ -352,6 +351,40 @@ test.describe('Algorithm Visualization Acceptance', () => {
 });
 
 test.describe('287 题目专属用例', () => {
+  test('E2E-019 前测、看完动画、复测显示个人变化', async ({ page }) => {
+    await gotoHome(page);
+    await page.getByTestId('comprehension-trigger').click();
+    await page.getByRole('button', { name: '只证明进入了环' }).click();
+    await expect(page.getByTestId('comprehension-feedback')).toHaveCount(0);
+    await page.getByRole('button', { name: '继续' }).click();
+    await page.getByRole('button', { name: /下标 4 的值是 2/ }).click();
+    await page.getByRole('button', { name: '继续' }).click();
+    await page.getByRole('button', { name: /fast 每轮多走一条边/ }).click();
+    await page.getByRole('button', { name: '继续' }).click();
+    await page.getByRole('button', { name: /一个回到起点/ }).click();
+    await page.getByRole('button', { name: '查看结果' }).click();
+    await expect(page.getByTestId('comprehension-result')).toContainText('前测记录完成');
+    await page.getByRole('button', { name: '开始看动画' }).click();
+    await expect(page.getByTestId('comprehension-check')).toHaveCount(0);
+    await expect(page.getByTestId('timeline-meta')).toContainText('Step 1');
+    await expect(page.getByTestId('comprehension-trigger')).toHaveText('动画后复测');
+    await expect(page.getByTestId('comprehension-trigger')).toBeDisabled();
+
+    await jumpToLastStep(page);
+    await expect(page.getByTestId('comprehension-trigger')).toBeEnabled();
+    await page.getByTestId('comprehension-trigger').click();
+    await page.getByRole('button', { name: '就是重复值' }).click();
+    await page.getByRole('button', { name: '继续' }).click();
+    await page.getByRole('button', { name: /nums\[1\] 等于 3/ }).click();
+    await page.getByRole('button', { name: '继续' }).click();
+    await page.getByRole('button', { name: /一条，因此会沿环追上/ }).click();
+    await page.getByRole('button', { name: '继续' }).click();
+    await page.getByRole('button', { name: /两者等速走/ }).click();
+    await expect(page.getByTestId('comprehension-feedback')).toContainText('2+1=3');
+    await page.getByRole('button', { name: '查看结果' }).click();
+    await expect(page.getByTestId('comprehension-delta')).toContainText('前测 4/4 → 复测 3/4');
+  });
+
   test('E2E-016 两套解法都对样例 1 返回 2', async ({ page }) => {
     await gotoHome(page);
     await page.getByTestId('sample-s1').click();
@@ -383,7 +416,6 @@ test.describe('287 题目专属用例', () => {
         expect(narrations.has(narration)).toBe(false);
         narrations.add(narration);
         if (step === total - 1) {
-          // 最后一帧用 done 表达结果，不再保留 current 焦点
           expect(await page.locator('.canvas-node[data-status="done"]').count()).toBeGreaterThan(0);
         } else {
           expect(await page.locator('.canvas-node[data-status="current"]').count()).toBe(1);

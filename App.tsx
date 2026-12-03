@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ProblemHeader } from './components/header/ProblemHeader';
 import { GitHubBadge } from './components/header/GitHubBadge';
 import { AlgorithmThoughtModal } from './components/overlay/AlgorithmThoughtModal';
+import { FloydComprehensionCheck } from './components/overlay/FloydComprehensionCheck';
 import { DataInputBar } from './components/input/DataInputBar';
 import { VisualizationCanvas } from './components/canvas/VisualizationCanvas';
 import { CodePanel } from './components/code/CodePanel';
@@ -35,6 +36,9 @@ function App() {
   const [dataVersion, setDataVersion] = useState(0);
   const [language, setLanguage] = useState<Language>(DEFAULT_LANGUAGE);
   const [isThoughtOpen, setThoughtOpen] = useState(false);
+  const [isComprehensionOpen, setComprehensionOpen] = useState(false);
+  const [comprehensionStage, setComprehensionStage] = useState<'pre' | 'post'>('pre');
+  const [baselineScore, setBaselineScore] = useState<number | null>(null);
 
   const solutions = useMemo(() => createSolutionRegistry(), []);
   const [activeSolutionId, setActiveSolutionId] = useState<string>(solutions[0].id);
@@ -70,6 +74,18 @@ function App() {
         <button className="thought-btn" data-testid="thought-btn" type="button" onClick={() => setThoughtOpen(true)}>
           算法思路
         </button>
+        {activeSolution.id === 'floyd' && (
+          <button
+            className="thought-btn comprehension-trigger"
+            data-testid="comprehension-trigger"
+            type="button"
+            disabled={comprehensionStage === 'post' && playback.currentStep < steps.length - 1}
+            title={comprehensionStage === 'post' && playback.currentStep < steps.length - 1 ? '播放到最后一步后进行复测' : undefined}
+            onClick={() => setComprehensionOpen(true)}
+          >
+            {comprehensionStage === 'pre' ? '学习前测' : '动画后复测'}
+          </button>
+        )}
         <GitHubBadge repoUrl={PROBLEM_CONFIG.githubRepoUrl} />
       </div>
 
@@ -79,6 +95,26 @@ function App() {
         content={activeSolution.thought}
         onClose={() => setThoughtOpen(false)}
       />
+      {isComprehensionOpen && (
+        <FloydComprehensionCheck
+          stage={comprehensionStage}
+          baselineScore={baselineScore}
+          onClose={() => setComprehensionOpen(false)}
+          onComplete={(score) => {
+            if (comprehensionStage === 'pre') {
+              setBaselineScore(score);
+              setComprehensionStage('post');
+              setComprehensionOpen(false);
+              playback.reset();
+              playback.togglePlay();
+              return;
+            }
+            setComprehensionOpen(false);
+            setComprehensionStage('pre');
+            setBaselineScore(null);
+          }}
+        />
+      )}
 
       <DataInputBar
         samples={activeSolution.samples}

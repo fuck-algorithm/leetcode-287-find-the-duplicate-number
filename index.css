@@ -651,6 +651,13 @@ body {
   color: var(--muted);
 }
 
+.canvas-notes .note-item:first-child {
+  border-color: #a9d5c5;
+  background: #f2fbf7;
+  color: #315e52;
+  font-weight: 600;
+}
+
 .canvas-meta-row {
   display: flex;
   align-items: center;
@@ -951,6 +958,105 @@ body {
   white-space: pre-wrap;
   line-height: 1.6;
   color: var(--text);
+}
+
+.comprehension-trigger {
+  border-color: #a9d5c5;
+  background: #f2fbf7;
+  color: #18765a;
+  font-weight: 700;
+}
+
+.thought-modal.comprehension-modal {
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(88vh, 720px);
+}
+
+.comprehension-content {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.comprehension-progress {
+  margin: 0;
+  color: var(--brand-strong);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.comprehension-content h4 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.comprehension-options {
+  display: grid;
+  gap: 8px;
+}
+
+.comprehension-option {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.comprehension-option:hover,
+.comprehension-option.selected {
+  border-color: var(--brand-strong);
+  background: #f2fbf7;
+}
+
+.comprehension-feedback {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.comprehension-feedback p {
+  margin: 4px 0 0;
+}
+
+.comprehension-feedback.correct {
+  border-color: #a9d5c5;
+  background: #f2fbf7;
+}
+
+.comprehension-feedback.incorrect {
+  border-color: #e2c27a;
+  background: #fffaf0;
+}
+
+.comprehension-score {
+  margin: 0;
+  color: var(--brand-strong);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.comprehension-review {
+  padding: 10px 12px;
+  border-left: 3px solid #d9a441;
+  background: #fffaf0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.comprehension-review p {
+  margin: 4px 0 0;
+}
+
+.comprehension-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .community-float {

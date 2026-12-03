@@ -28,12 +28,17 @@ function labelSize(label: CanvasLabel): { width: number; height: number } {
 
 /** 节点上方若已有徽标（如 mid / 相遇），标签要给徽标让出位置。 */
 const BADGE_CLEARANCE = 16;
+/** 节点下方若有说明文字（sublabel），不能让标签压上去。 */
+const SUBLABEL_CLEARANCE = 18;
 
 /** 按标签实际尺寸与节点半径计算偏移，避免长文案压住节点。 */
 function labelOffset(label: CanvasLabel, target: CanvasNode): { dx: number; dy: number } {
   const size = labelSize(label);
   const half = nodeHalfSize(target);
+  // 徽标贴在节点上边缘，且 sublabel 在下方；标签只避让徽标/说明，
+  // 不再额外叠加半径高度，否则卡片会被推得很远，底边线肉眼看不见。
   const topExtra = target.badge ? BADGE_CLEARANCE : 0;
+  const bottomExtra = target.sublabel ? SUBLABEL_CLEARANCE : 0;
   switch (label.position) {
     case 'left':
       return { dx: -(size.width / 2 + half.halfWidth + LABEL_GAP), dy: 0 };
@@ -42,7 +47,7 @@ function labelOffset(label: CanvasLabel, target: CanvasNode): { dx: number; dy: 
     case 'top':
       return { dx: 0, dy: -(size.height / 2 + half.halfHeight + LABEL_GAP + topExtra) };
     default:
-      return { dx: 0, dy: size.height / 2 + half.halfHeight + LABEL_GAP };
+      return { dx: 0, dy: size.height / 2 + half.halfHeight + LABEL_GAP + bottomExtra };
   }
 }
 
