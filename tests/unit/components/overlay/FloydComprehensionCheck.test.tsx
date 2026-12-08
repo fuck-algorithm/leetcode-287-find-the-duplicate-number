@@ -5,7 +5,7 @@ import { FloydComprehensionCheck } from '../../../../components/overlay/FloydCom
 const completeQuestions = (stage: 'pre' | 'post') => {
   const answers = stage === 'pre'
     ? ['只证明进入了环', '下标 4 的值是 2，下一步去下标 2', 'fast 每轮多走一条边，沿环追上 slow', '一个回到起点，另一个留在相遇点，然后等速各走一步']
-    : ['不行，这只说明已经进入环', 'nums[1] 等于 3，下一站是下标 3', '一条，因此会沿环追上', '一个回到起点，另一个留在相遇点，两者等速走'];
+    : ['不行，这只说明已经进入环', 'nums[i] 等于 j，下一站是下标 j', '一条，因此会沿环追上', '一个回到起点，另一个留在相遇点，两者等速走'];
   for (let index = 0; index < answers.length; index += 1) {
     fireEvent.click(screen.getByRole('button', { name: answers[index] }));
     if (index < answers.length - 1) fireEvent.click(screen.getByRole('button', { name: '继续' }));
@@ -18,6 +18,33 @@ describe('FloydComprehensionCheck', () => {
     render(<FloydComprehensionCheck stage="pre" baselineScore={null} onComplete={() => undefined} onClose={() => undefined} />);
     expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent('第一次相遇');
     expect(screen.queryByRole('button', { name: '不行，这只说明已经进入环' })).toBeNull();
+  });
+
+  it('uses concepts rather than default-sample indices in the post-test', () => {
+    render(<FloydComprehensionCheck stage="post" baselineScore={null} onComplete={() => undefined} onClose={() => undefined} />);
+    expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent('在同一格相遇');
+    expect(screen.getByRole('heading', { level: 4 })).not.toHaveTextContent('格子 4');
+    fireEvent.click(screen.getByRole('button', { name: '不行，这只说明已经进入环' }));
+    fireEvent.click(screen.getByRole('button', { name: '继续' }));
+    expect(screen.getByRole('heading', { level: 4 })).toHaveTextContent('格子 i 写着 j');
+    expect(screen.getByRole('heading', { level: 4 })).not.toHaveTextContent('1 → 3');
+  });
+
+  it('explains the entrance proof with general distances, not sample-specific numbers', () => {
+    render(<FloydComprehensionCheck stage="post" baselineScore={null} onComplete={() => undefined} onClose={() => undefined} />);
+    for (const answer of [
+      '不行，这只说明已经进入环',
+      'nums[i] 等于 j，下一站是下标 j',
+      '一条，因此会沿环追上'
+    ]) {
+      fireEvent.click(screen.getByRole('button', { name: answer }));
+      fireEvent.click(screen.getByRole('button', { name: '继续' }));
+    }
+    fireEvent.click(screen.getByRole('button', { name: '一个回到起点，另一个留在相遇点，两者等速走' }));
+    expect(screen.getByTestId('comprehension-feedback')).toHaveTextContent('a+b');
+    expect(screen.getByTestId('comprehension-feedback')).toHaveTextContent('C');
+    expect(screen.getByTestId('comprehension-feedback')).not.toHaveTextContent('a=3');
+    expect(screen.getByTestId('comprehension-feedback')).not.toHaveTextContent('b=1');
   });
 
   it('does not reveal answers during the pre-test', () => {

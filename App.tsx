@@ -51,14 +51,23 @@ function App() {
 
   const playback = usePlayback({ totalSteps: steps.length, initialSpeed: 1 });
   const currentStep = steps[Math.min(playback.currentStep, steps.length - 1)] ?? steps[0];
+  const canStartPostCheck = comprehensionStage === 'post' && playback.currentStep === steps.length - 1;
 
   const commitInput = (data: ProblemData) => {
+    if (comprehensionStage === 'post') {
+      setComprehensionStage('pre');
+      setBaselineScore(null);
+    }
     setInputData(data);
     setDataVersion((version) => version + 1);
     playback.reset();
   };
 
   const switchSolution = (solutionId: string) => {
+    if (comprehensionStage === 'post') {
+      setComprehensionStage('pre');
+      setBaselineScore(null);
+    }
     if (solutionId === activeSolutionId) {
       return;
     }
@@ -79,8 +88,8 @@ function App() {
             className="thought-btn comprehension-trigger"
             data-testid="comprehension-trigger"
             type="button"
-            disabled={comprehensionStage === 'post' && playback.currentStep < steps.length - 1}
-            title={comprehensionStage === 'post' && playback.currentStep < steps.length - 1 ? '播放到最后一步后进行复测' : undefined}
+            disabled={comprehensionStage === 'post' && !canStartPostCheck}
+            title={comprehensionStage === 'post' && !canStartPostCheck ? '播放到最后一步后进行复测' : undefined}
             onClick={() => setComprehensionOpen(true)}
           >
             {comprehensionStage === 'pre' ? '学习前测' : '动画后复测'}

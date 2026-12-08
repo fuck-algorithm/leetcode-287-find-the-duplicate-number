@@ -36,28 +36,28 @@ const PRE_QUESTIONS: Question[] = [
 
 const POST_QUESTIONS: Question[] = [
   {
-    prompt: '慢指针和快指针在格子 4 同时停下，能直接返回 4 吗？',
-    options: ['可以，相遇格就是重复值', '不行，这只说明已经进入环', '不行，因为数组要先排序'],
-    correct: 1,
+    prompt: '慢指针和快指针在同一格相遇，能直接返回这个格子的编号吗？',
+    options: ['不行，因为数组要先排序', '可以，相遇格就是重复值', '不行，这只说明已经进入环'],
+    correct: 2,
     explanation: PRE_QUESTIONS[0].explanation
   },
   {
-    prompt: '箭头 1 → 3 的含义是什么？',
-    options: ['nums[1] 等于 3，下一站是下标 3', 'nums[3] 等于 1', '下标 1 与下标 3 做比较'],
-    correct: 0,
+    prompt: '若格子 i 写着 j，沿箭头 i → j 表示什么？',
+    options: ['下标 i 与下标 j 做比较', 'nums[i] 等于 j，下一站是下标 j', 'nums[j] 等于 i'],
+    correct: 1,
     explanation: PRE_QUESTIONS[1].explanation
   },
   {
     prompt: '进入环后，快指针每轮相对慢指针多走多少条边？',
-    options: ['一条，因此会沿环追上', '零条，因此距离不变', '两条，因此永远追不上'],
-    correct: 0,
+    options: ['零条，因此距离不变', '两条，因此永远追不上', '一条，因此会沿环追上'],
+    correct: 2,
     explanation: PRE_QUESTIONS[2].explanation
   },
   {
     prompt: '相遇之后要怎样让两指针在入口重逢？',
-    options: ['都留在相遇点并保持快慢速度', '一个回到起点，另一个留在相遇点，两者等速走', '都回到下标 0 再比较 nums[0]'],
-    correct: 1,
-    explanation: '用默认样例核对：起点到入口 a=3 步；入口沿环到相遇点 b=1 步；环长 C=2。a+b=4=2C，所以从相遇点继续走 a 步会和从起点走 a 步的指针同时落在入口。'
+    options: ['都回到下标 0 再比较 nums[0]', '都留在相遇点并保持快慢速度', '一个回到起点，另一个留在相遇点，两者等速走'],
+    correct: 2,
+    explanation: '设起点到入口有 a 条边，入口沿环到相遇点有 b 条边，环长为 C。相遇时两者路程差是 C 的整数倍，因此 a+b=kC；从相遇点再走 a 步，位置等价于从入口走 a+b 步，也就是绕完整数圈后回到入口。'
   }
 ];
 

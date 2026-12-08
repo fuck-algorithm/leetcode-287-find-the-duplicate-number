@@ -375,12 +375,12 @@ test.describe('287 题目专属用例', () => {
     await page.getByTestId('comprehension-trigger').click();
     await page.getByRole('button', { name: '就是重复值' }).click();
     await page.getByRole('button', { name: '继续' }).click();
-    await page.getByRole('button', { name: /nums\[1\] 等于 3/ }).click();
+    await page.getByRole('button', { name: /nums\[i\] 等于 j/ }).click();
     await page.getByRole('button', { name: '继续' }).click();
     await page.getByRole('button', { name: /一条，因此会沿环追上/ }).click();
     await page.getByRole('button', { name: '继续' }).click();
     await page.getByRole('button', { name: /两者等速走/ }).click();
-    await expect(page.getByTestId('comprehension-feedback')).toContainText('a+b=4=2C');
+    await expect(page.getByTestId('comprehension-feedback')).toContainText('a+b=kC');
     await page.getByRole('button', { name: '查看结果' }).click();
     await expect(page.getByTestId('comprehension-delta')).toContainText('前测 4/4 → 复测 3/4');
   });
