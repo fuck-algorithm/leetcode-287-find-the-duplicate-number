@@ -1,4 +1,4 @@
-import type { AlgorithmStep, CanvasArrow, CanvasLabel, CanvasNode, NodeStatus } from '../../types';
+import type { AlgorithmStep, CanvasArrow, CanvasLabel, CanvasNode, MetricItem, NodeStatus } from '../../types';
 import type { Point } from './layout';
 import { CELL_HEIGHT, CELL_WIDTH, fitToCanvas, project } from './layout';
 import { callout, frameOf } from './frame-helpers';
@@ -17,7 +17,7 @@ interface RangeInput {
   high: number;
   mid: number;
   count: number;
-  decision: 'init' | 'left' | 'right' | 'found';
+  decision: 'init' | 'left' | 'right' | 'found' | 'stop';
   /** 本步正在读的格子下标（-1 表示没有明确焦点） */
   scanIndex?: number;
   /** 只看中点：取 mid 的帧把 mid 刻度设为焦点 */
@@ -31,6 +31,8 @@ interface RangeInput {
   labels?: CanvasLabel[];
   arrows?: CanvasArrow[];
   notes?: string[];
+  /** 指标区覆盖项：未传时沿用默认三项 */
+  metrics?: MetricItem[];
 }
 
 /**
@@ -189,6 +191,7 @@ export function buildRangeSteps(nums: Nums): AlgorithmStep[] {
     step: Pick<AlgorithmStep, 'title' | 'description' | 'operation' | 'narration' | 'binding'>,
     input: RangeInput
   ) => {
+    const showMid = input.mid > 0;
     steps.push({
       id: steps.length,
       ...step,
@@ -197,11 +200,12 @@ export function buildRangeSteps(nums: Nums): AlgorithmStep[] {
         edges: rangeEdges(geometry, input.low, input.high),
         arrows: input.arrows ?? [],
         labels: input.labels ?? [rangeBox(geometry, input.low, input.high)],
-        metrics: [
+        metrics: input.metrics ?? [
           { label: '候选值域', value: `[${input.low}, ${input.high}]` },
           // 只要本轮已经取过 mid，就持续显示 mid 与累计 count；只有初始化帧还没取中点。
-          { label: 'mid', value: input.mid > 0 ? input.mid : '—' },
-          { label: 'count', value: input.mid > 0 ? input.count : '—' }
+          { label: 'mid', value: showMid ? input.mid : '—' },
+          { label: 'count', value: showMid ? input.count : '—' },
+          ...(input.decision === 'stop' ? [{ label: '条件 low < high', value: 'false' }] : [])
         ],
         notes: input.notes
       })
@@ -210,6 +214,8 @@ export function buildRangeSteps(nums: Nums): AlgorithmStep[] {
 
   let low = 1;
   let high = n;
+  let lastMid = 0;
+  let lastCount = 0;
   add(
     {
       title: `初始化：答案在 [1, ${n}] 之间`,
@@ -234,9 +240,9 @@ export function buildRangeSteps(nums: Nums): AlgorithmStep[] {
     add(
       {
         title: `取中点 mid = ${mid}`,
-        description: `候选 [${low}, ${high}] 的中点是 ${mid}，接下来统计有多少个元素 ≤ ${mid}。`,
-        operation: 'read',
-        narration: `候选区间是 [${low}, ${high}]，取中点 ${mid}；下一步逐个读格子，统计 ≤ ${mid} 的元素个数。`,
+        description: `按 ${low} + ⌊(${high} - ${low}) / 2⌋ 算出中点 mid = ${mid}；扫描还没开始，count 仍是 0。`,
+        operation: 'calculate',
+        narration: `候选区间是 [${low}, ${high}]，代入公式算出中点 ${mid}；这一步只算 mid，下一步才开始逐个读格子统计 ≤ ${mid} 的元素个数。`,
         binding: { anchorIds: ['mid'], variables: { low, high, mid } }
       },
       { low, high, mid, count: 0, decision: 'init', focusMid: true }
@@ -247,18 +253,39 @@ export function buildRangeSteps(nums: Nums): AlgorithmStep[] {
     for (let index = 0; index < nums.length; index += 1) {
       const value = nums[index];
       const included = value <= mid;
-      if (included) {
-        count += 1;
-        counted.push(index);
-      }
+      // B04-C011 / AC-023：读取帧只读不改；命中后才另起一步展示 count 的旧值 → 新值。
       add(
         {
           title: `扫描 nums[${index}] = ${value}`,
-          description: `${value} ${included ? '≤' : '>'} mid(${mid})，${included ? '计入 count' : '不计入'}；当前 count = ${count}。`,
+          description: `读到 nums[${index}] = ${value}，与 mid(${mid}) 比较：${value} ${included ? '≤' : '>'} ${mid} 为 ${included ? 'true' : 'false'}；这一步 count 仍是 ${count}。`,
           operation: 'read',
           narration: included
-            ? `nums[${index}] = ${value} 不大于 ${mid}，计入计数，count 变成 ${count}；箭头表示这个值落进了左边值域。`
-            : `nums[${index}] = ${value} 大于 ${mid}，本轮不计入；count 仍是 ${count}，继续扫描下一个格子。`,
+            ? `nums[${index}] = ${value} 不大于 ${mid}，条件成立；这一步只确定它要计入，count 暂时不变，下一步才写回。`
+            : `nums[${index}] = ${value} 大于 ${mid}，条件不成立；本轮不计入，count 保持 ${count}，直接看下一个格子。`,
+          binding: { anchorIds: ['scan'], variables: { mid, count, index } }
+        },
+        {
+          low,
+          high,
+          mid,
+          count,
+          decision: 'init',
+          scanIndex: index,
+          countedIndices: [...counted]
+        }
+      );
+      if (!included) {
+        continue;
+      }
+      const previousCount = count;
+      count += 1;
+      counted.push(index);
+      add(
+        {
+          title: `count 写回：${previousCount} → ${count}`,
+          description: `nums[${index}] ≤ mid(${mid})，执行 count = ${previousCount} + 1 = ${count}。`,
+          operation: 'update',
+          narration: `第 ${index} 个元素 ${value} 满足 ≤ ${mid}，执行 count += 1：count 从 ${previousCount} 写回为 ${count}；箭头表示这个值落进了左边值域。`,
           binding: { anchorIds: ['scan'], variables: { mid, count, index } }
         },
         {
@@ -270,7 +297,7 @@ export function buildRangeSteps(nums: Nums): AlgorithmStep[] {
           scanIndex: index,
           countedIndices: [...counted],
           // 只有本步真的计入时才有箭头；否则画面会暗示「这个值也被计数了」
-          arrows: included ? countArrows(geometry, [index], mid) : []
+          arrows: countArrows(geometry, [index], mid)
         }
       );
     }
@@ -327,7 +354,32 @@ export function buildRangeSteps(nums: Nums): AlgorithmStep[] {
       },
       { low, high, mid, count, decision }
     );
+    lastMid = mid;
+    lastCount = count;
   }
+
+  // B04-C007-R04：while 条件为假必须能单步到达，再进入返回。
+  add(
+    {
+      title: `循环结束：low = high = ${low}`,
+      description: `while (low < high) 的条件为 false：候选值域已经收缩到单个值 ${low}。`,
+      operation: 'compare',
+      narration: `收缩后 low = high = ${low}，while (low < high) 的条件为 false，循环到此停止；下一步才把 ${low} 作为重复数返回。`,
+      binding: { anchorIds: ['while'], variables: { low, high } }
+    },
+    {
+      low,
+      high,
+      mid: lastMid,
+      count: lastCount,
+      decision: 'stop',
+      countedIndices: countedIndicesOf(nums, low),
+      labels: [
+        rangeBox(geometry, low, high),
+        callout('stop', `t${low}`, `候选只剩 ${low}`, 'low = high，while 条件为 false', 'bottom', 'accent')
+      ]
+    }
+  );
 
   const duplicate = low;
   const occurrences = nums.filter((value) => value === duplicate).length;
@@ -346,10 +398,7 @@ export function buildRangeSteps(nums: Nums): AlgorithmStep[] {
       count: occurrences,
       decision: 'found',
       result: duplicate,
-      countedIndices: nums.reduce<number[]>((acc, value, index) => {
-        if (value <= duplicate) acc.push(index);
-        return acc;
-      }, []),
+      countedIndices: countedIndicesOf(nums, duplicate),
       labels: [callout('result', `t${duplicate}`, `重复数 ${duplicate}`, `出现 ${occurrences} 次`)],
       notes: ['值域二分不改数组、不排序，只统计 ≤ mid 的个数']
     }
@@ -361,4 +410,12 @@ export function buildRangeSteps(nums: Nums): AlgorithmStep[] {
 /** 值域轴在逻辑坐标里的位置，供测试与渲染核对。 */
 export function rangeGeometryFor(nums: Nums): RangeGeometry {
   return buildRangeGeometry(nums);
+}
+
+/** 所有 ≤ limit 的格子下标；终止帧沿用与扫描一致的计数口径。 */
+function countedIndicesOf(nums: Nums, limit: number): number[] {
+  return nums.reduce<number[]>((acc, value, index) => {
+    if (value <= limit) acc.push(index);
+    return acc;
+  }, []);
 }

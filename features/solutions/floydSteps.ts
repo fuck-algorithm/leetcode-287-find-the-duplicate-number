@@ -275,6 +275,31 @@ export function buildFloydSteps(nums: Nums): AlgorithmStep[] {
     moveFast(fast, round, slow);
   }
 
+  // B04-C007-R04：循环条件的退出判断必须能单步到达，不能从最后一轮直接跳到相遇。
+  add(
+    {
+      title: '第一阶段结束：slow 与 fast 已经重合',
+      description: `slow = fast = ${slow}，while (slow != fast) 的条件为 false，第一阶段停止。`,
+      operation: 'compare',
+      narration:
+        round === 0
+          ? `还一次循环都没进入：slow 与 fast 的初始位置就是 ${slow}，while (slow != fast) 一开始即为 false，直接退出第一阶段。`
+          : `做完第 ${round} 轮后，两个指针都停在格子 ${slow}：slow == fast 成立，while (slow != fast) 的判断为 false，先退出第一阶段，下一步才处理“相遇”。`,
+      binding: { anchorIds: ['while'], variables: { slow, fast } }
+    },
+    {
+      statuses: slow === fast ? { [slow]: 'current' } : { [slow]: 'current', [fast]: 'compare' },
+      badges: { [slow]: 'slow=fast' }
+    },
+    {
+      metrics: [
+        { label: 'slow', value: slow },
+        { label: 'fast', value: fast },
+        { label: '条件 slow != fast', value: 'false' }
+      ]
+    }
+  );
+
   // 相遇
   const meet = slow;
   add(
@@ -283,7 +308,7 @@ export function buildFloydSteps(nums: Nums): AlgorithmStep[] {
       description: 'slow 与 fast 落到同一个格子，说明链里有环，但这里未必是环入口。',
       operation: 'match',
       narration: `slow 和 fast 一起踩在格子 ${meet}：它们进了同一个环。相遇只是证明“有环”，环的入口还要用第二阶段去找。`,
-      binding: { anchorIds: ['meet'], variables: { slow: 0, fast: meet } }
+      binding: { anchorIds: ['while'], variables: { slow: meet, fast: meet } }
     },
     { statuses: { [meet]: 'current' }, badges: { [meet]: '相遇' } },
     {
@@ -296,84 +321,135 @@ export function buildFloydSteps(nums: Nums): AlgorithmStep[] {
     }
   );
 
-  // 第二阶段：pre1 从 0 出发，pre2 留在相遇点，等速前进
-  let pre1 = 0;
-  let pre2 = meet;
+  // 第二阶段：沿用代码里的 slow / fast。slow 放回 0，fast 留在相遇点，之后等速各走一条边。
+  let slowPhase2 = 0;
+  let fastPhase2 = meet;
   const prefixDistance = layout.prefix.length;
   const meetToEntryDistance = gap(layout, meet, layout.entry);
   const entryToMeetDistance = (layout.cycle.length - meetToEntryDistance) % layout.cycle.length;
   add(
     {
-      title: '换桩：一个回到格子 0，一个留在相遇点',
-      description: `pre1 回到格子 0，pre2 留在相遇格子 ${meet}；之后各走一步，在入口重逢。`,
+      title: '换桩：slow 回到格子 0，fast 留在相遇点',
+      description: `代码执行 slow = 0：slow 回到格子 0，fast 留在相遇格子 ${meet}；之后两者等速各走一步。`,
       operation: 'init',
       narration: `看画面上的距离：起点到入口 a=${prefixDistance} 步；入口沿环到相遇点 b=${entryToMeetDistance} 步；环长 C=${layout.cycle.length}。相遇时 fast 比 slow 多走了整圈，所以 a+b=${prefixDistance + entryToMeetDistance}=${Math.round((prefixDistance + entryToMeetDistance) / layout.cycle.length)}C。也就是相遇点再走 a 步会和起点指针同时到入口。`,
-      binding: { anchorIds: ['phase2'], variables: { pre1: 0, pre2: meet } }
+      binding: { anchorIds: ['meet'], variables: { slow: 0, fast: meet } }
     },
     {
       statuses: meet === 0 ? { 0: 'current' } : { 0: 'current', [meet]: 'compare' },
-      badges: meet === 0 ? { 0: 'pre1=pre2' } : { 0: 'pre1', [meet]: 'pre2' }
+      badges: meet === 0 ? { 0: 'slow=fast' } : { 0: 'slow', [meet]: 'fast' }
     },
     {
       labels: [
-        callout('anchor', 'a0', 'pre1 回到起点', `a=${prefixDistance} 步到入口 ${layout.entry}`),
-        callout('meet-distance', `a${meet}`, `pre2 留在相遇点 ${meet}`, `入口沿环到此 b=${entryToMeetDistance} 步`, 'top', 'warning')
+        callout('anchor', 'a0', 'slow 回到起点', `a=${prefixDistance} 步到入口 ${layout.entry}`),
+        callout('meet-distance', `a${meet}`, `fast 留在相遇点 ${meet}`, `入口沿环到此 b=${entryToMeetDistance} 步`, 'top', 'warning')
       ],
       metrics: [
-        { label: 'pre1', value: 0 },
-        { label: 'pre2', value: meet },
+        { label: 'slow', value: 0 },
+        { label: 'fast', value: meet },
         { label: '环长 C', value: layout.cycle.length }
       ]
     }
   );
 
-  let phase2Round = 0;
-  while (pre1 !== pre2 && phase2Round < maxRounds) {
-    phase2Round += 1;
-    const next1 = nums[pre1];
-    const next2 = nums[pre2];
-    const movePhasePointer = (pointer: 'pre1' | 'pre2', from: number, to: number, stationary: number) => {
-      const nextPointers = pointer === 'pre1' ? { pre1: to, pre2: stationary } : { pre1: stationary, pre2: to };
-      const landedTogether = to === stationary;
-      const badges = landedTogether
-        ? { [to]: 'pre1=pre2' }
-        : pointer === 'pre1'
-          ? { [to]: 'pre1', [stationary]: 'pre2' }
-          : { [stationary]: 'pre1', [to]: 'pre2' };
-      add(
-        {
-          title: `第二阶段第 ${phase2Round} 轮：${pointer} 跳一格`,
-          description: `${pointer} 从格子 ${from} 跳到格子 ${to}；另一个指针停在格子 ${stationary}。`,
-          operation: 'move',
-          narration: `第二阶段第 ${phase2Round} 轮，${pointer} 读取格子 ${from} 里的 ${to}，沿这条弧线前进一步；另一个指针暂时不动，因此这一步只看清 ${pointer} 的移动。`,
-          binding: {
-            anchorIds: [pointer === 'pre1' ? 'sync-step' : 'sync-step-2'],
-            variables: nextPointers
-          }
-        },
-        {
-          statuses: landedTogether
-            ? { [from]: 'visited', [to]: 'current' }
-            : { [from]: 'visited', [to]: 'current', [stationary]: 'compare' },
-          badges,
-          activeEdges: [from]
-        },
-        {
-          metrics: [
-            { label: 'pre1', value: nextPointers.pre1 },
-            { label: 'pre2', value: nextPointers.pre2 },
-            { label: '第几轮', value: phase2Round }
-          ]
+  const movePhasePointer = (
+    pointer: 'slow' | 'fast',
+    from: number,
+    to: number,
+    stationary: number,
+    phase2Round: number
+  ) => {
+    const nextPointers = pointer === 'slow' ? { slow: to, fast: stationary } : { slow: stationary, fast: to };
+    const landedTogether = to === stationary;
+    const badges = landedTogether
+      ? { [to]: 'slow=fast' }
+      : pointer === 'slow'
+        ? { [to]: 'slow', [stationary]: 'fast' }
+        : { [stationary]: 'slow', [to]: 'fast' };
+    add(
+      {
+        title: `第二阶段第 ${phase2Round} 轮：${pointer} 跳一格`,
+        description: `${pointer} 从格子 ${from} 跳到格子 ${to}；另一个指针停在格子 ${stationary}。`,
+        operation: 'move',
+        narration: `第二阶段第 ${phase2Round} 轮，${pointer} 读取格子 ${from} 里的 ${to}，沿这条弧线前进一步；另一个指针暂时不动，因此这一步只看清 ${pointer} 的移动。`,
+        binding: {
+          anchorIds: [pointer === 'slow' ? 'sync-step' : 'sync-step-2'],
+          variables: nextPointers
         }
-      );
-      visitedEdges.add(from);
-      revealedEdges.add(from);
-    };
-    movePhasePointer('pre1', pre1, next1, pre2);
-    movePhasePointer('pre2', pre2, next2, next1);
-    pre1 = next1;
-    pre2 = next2;
+      },
+      {
+        statuses: landedTogether
+          ? { [from]: 'visited', [to]: 'current' }
+          : { [from]: 'visited', [to]: 'current', [stationary]: 'compare' },
+        badges,
+        activeEdges: [from]
+      },
+      {
+        metrics: [
+          { label: 'slow', value: nextPointers.slow },
+          { label: 'fast', value: nextPointers.fast },
+          { label: '第几轮', value: phase2Round }
+        ]
+      }
+    );
+    visitedEdges.add(from);
+    revealedEdges.add(from);
+  };
+
+  let phase2Round = 0;
+  while (slowPhase2 !== fastPhase2 && phase2Round < maxRounds) {
+    phase2Round += 1;
+    add(
+      {
+        title: `第二阶段第 ${phase2Round} 轮开始：slow 和 fast 还没重逢`,
+        description: `slow 在格子 ${slowPhase2}，fast 在格子 ${fastPhase2}，位置不同，while 条件成立，继续各走一步。`,
+        operation: 'compare',
+        narration: `第二阶段第 ${phase2Round} 轮开头，slow 在 ${slowPhase2}、fast 在 ${fastPhase2}，两者不相等，循环条件为 true；本轮两个指针等速各走一条边。`,
+        binding: { anchorIds: ['phase2'], variables: { slow: slowPhase2, fast: fastPhase2 } }
+      },
+      {
+        statuses: { [slowPhase2]: 'current', ...(fastPhase2 !== slowPhase2 ? { [fastPhase2]: 'compare' as const } : {}) },
+        badges: { [slowPhase2]: 'slow', [fastPhase2]: 'fast' }
+      },
+      {
+        metrics: [
+          { label: 'slow', value: slowPhase2 },
+          { label: 'fast', value: fastPhase2 },
+          { label: '条件 slow != fast', value: 'true' }
+        ]
+      }
+    );
+
+    const nextSlow = nums[slowPhase2];
+    const nextFast = nums[fastPhase2];
+    movePhasePointer('slow', slowPhase2, nextSlow, fastPhase2, phase2Round);
+    movePhasePointer('fast', fastPhase2, nextFast, nextSlow, phase2Round);
+    slowPhase2 = nextSlow;
+    fastPhase2 = nextFast;
   }
+
+  // B04-C007-R04：第二阶段循环条件为假也要单步到达，再进入返回。
+  add(
+    {
+      title: '第二阶段结束：两指针在入口重逢',
+      description: `slow = fast = ${slowPhase2}，while (slow != fast) 条件为 false，第二阶段停止，下一步返回这个下标。`,
+      operation: 'compare',
+      narration: `做完第二阶段第 ${phase2Round} 轮后，slow 和 fast 都停在格子 ${slowPhase2}：slow == fast 成立，while 条件为 false，两指针在环入口重逢，入口下标就是重复值。`,
+      binding: { anchorIds: ['phase2'], variables: { slow: slowPhase2, fast: fastPhase2 } }
+    },
+    {
+      statuses: { [slowPhase2]: 'current' },
+      badges: { [slowPhase2]: 'slow=fast' }
+    },
+    {
+      labels: [callout('entry', `a${slowPhase2}`, `入口 ${slowPhase2}`, '两指针在此重逢，while 条件为 false', 'bottom', 'accent')],
+      metrics: [
+        { label: 'slow', value: slowPhase2 },
+        { label: 'fast', value: fastPhase2 },
+        { label: '条件 slow != fast', value: 'false' }
+      ]
+    }
+  );
 
   // 答案：两个格子写着同一个数字，都指向同一个格子
   const duplicate = layout.entry;

@@ -133,6 +133,18 @@ npm run qa:full   # guard + lint + type-check + build + test:coverage + test:e2e
 - 入口证明采用标准定义：`a` 起点到入口，`b` 入口沿环到相遇点，`C` 环长；`a+b=kC`。默认示例 `3+1=2×2`。
 - 用户理解边界：线上走查由自动化浏览器完成，不是真实新手研究；不声称理解率提升或因果效果已验证。
 
+## 本轮交付（2026-12-14）
+
+- 依据 leetcode-skills 方法论（B04-C003 因果切步、B04-C007-R04 终止检查、B04-C011 拆步判定、B08-C004-R02 mid 独立可见）复核两套分镜，修正四处教学缺口：
+  1. **Floyd 终止帧缺失**：第一阶段 `while (slow != fast)` 为 false 单独成 `compare` 帧（绑定 `while`），随后才进入相遇；第二阶段每轮先判断 `phase2`，循环结束再单独成帧，最后才 `return` / `done`。终止帧不推动指针，可从最后一轮回退验证。
+  2. **Floyd 使用代码外变量**：第二阶段原用 `pre1`/`pre2`，真实代码复用的是 `slow`/`fast`（`slow = 0`）。徽标、指标、解说与 ANIMATION_SPEC 统一改为 `slow`/`fast`，锚点换到真实的 `meet`。
+  3. **值域二分 mid 误标为读取**：`mid = low + ⌊(high - low) / 2⌋` 改为独立 `calculate` 帧（B08-C004-R02）；`StepOperation` 增加 `calculate` / `update` 及对应徽标文案。
+  4. **扫描读取夹带计数写回**：每格先 `read` 判断 `≤ mid`（count 不变），条件成立才另起 `update` 帧展示 `count: 旧 → 新` 与计数箭头，满足 AC-023「读取不得夹带累加」；`while` 退出（`low = high`）也单独成 `compare` 帧。
+- 其它：单测修正一处 O(n²) 重建导致的超时，并新增四条红灯→绿灯断言；`playwright.config.ts` 超时放宽到 120s（逐帧步进到末尾的用例随分镜增长）。
+- 本地验证：`type-check` / `lint` / `build` / `qa:guard` 通过；单测 89 项通过，覆盖率 lines 90.25% / functions 90.2% / branches 90.26%；Playwright 19 项通过（15 通用 + 4 题目专属，用本机缓存 chromium-1217 执行）。
+- 环境限制：本机为 Ubuntu 20.04，`playwright install chromium` 不支持该平台，E2E 用缓存浏览器经临时配置执行，不进入提交；CI 在 Ubuntu 24.04 上使用常规安装。
+- 线上验收：见下方「线上验收（GitHub Pages）」本轮追加记录。
+
 ## 豁免项（如有）
 
 - 本轮未进行真实参与者可理解性研究；不得据此声称目标用户已经理解。

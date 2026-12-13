@@ -125,13 +125,16 @@ describe('step frames', () => {
 
   it('每个有焦点的步骤最多一个 current，且 compare 不超过两个', () => {
     for (const raw of allInputs) {
+      const nums = parseOrDefault(raw);
       for (const solutionId of ['floyd', 'value-range']) {
-        for (const step of buildStepsFor(solutionId, parseOrDefault(raw)) || []) {
+        // 每对（输入，解法）只构建一次：分镜规模随输入增长，重复构建会让该用例超时。
+        const steps = buildStepsFor(solutionId, nums);
+        for (const step of steps) {
           const current = step.frame.nodes.filter((node) => node.status === 'current');
           const compare = step.frame.nodes.filter((node) => node.status === 'compare');
           expect(current.length).toBeLessThanOrEqual(1);
           expect(compare.length).toBeLessThanOrEqual(2);
-          const isFinal = step.id === buildStepsFor(solutionId, parseOrDefault(raw)).length - 1;
+          const isFinal = step.id === steps.length - 1;
           if (step.id > 0 && !isFinal) {
             expect(current.length).toBe(1);
           }
@@ -218,8 +221,8 @@ describe('step frames', () => {
 
     const secondPhaseMoves = steps.filter((step) => step.title.startsWith('第二阶段第 1 轮：'));
     expect(secondPhaseMoves.map((step) => step.title)).toEqual([
-      '第二阶段第 1 轮：pre1 跳一格',
-      '第二阶段第 1 轮：pre2 跳一格'
+      '第二阶段第 1 轮：slow 跳一格',
+      '第二阶段第 1 轮：fast 跳一格'
     ]);
     for (const step of secondPhaseMoves) {
       expect(step.frame.arrows.filter((arrow) => arrow.text)).toHaveLength(1);
@@ -262,6 +265,96 @@ describe('step frames', () => {
 
   it('Floyd 分镜步骤数可控：样例1不超过 40 步', () => {
     expect(buildStepsFor('floyd', parseOrDefault(DEFAULT_SAMPLE)).length).toBeLessThanOrEqual(40);
+  });
+
+  // B04-C003 / B04-C007-R04：循环条件为假要能单步到达，不能从最后一轮直接跳 return。
+  it('Floyd 两个阶段都在最后一轮后显式给出循环终止判断，且终止帧不提前移动指针', () => {
+    for (const raw of VALID_INPUTS) {
+      const steps = buildStepsFor('floyd', parseOrDefault(raw));
+      const phase1Stop = steps.findIndex((step) => step.title.startsWith('第一阶段结束'));
+      const matchIndex = steps.findIndex((step) => step.operation === 'match');
+      const phase2Stop = steps.findIndex((step) => step.title.startsWith('第二阶段结束'));
+      const doneIndex = steps.findIndex((step) => step.operation === 'done');
+
+      expect(phase1Stop).toBeGreaterThan(-1);
+      expect(phase1Stop).toBe(matchIndex - 1);
+      expect(steps[phase1Stop].operation).toBe('compare');
+      expect(steps[phase1Stop].binding.anchorIds).toContain('while');
+
+      expect(phase2Stop).toBeGreaterThan(phase1Stop);
+      expect(phase2Stop).toBe(doneIndex - 1);
+      expect(steps[phase2Stop].operation).toBe('compare');
+      expect(steps[phase2Stop].binding.anchorIds).toContain('phase2');
+
+      // 终止帧只做条件判断：两个指针仍在最后落点，没有被再推一步。
+      const phase2Last = steps[phase2Stop - 1].binding.variables;
+      expect(steps[phase2Stop].binding.variables.slow).toBe(phase2Last.slow);
+      expect(steps[phase2Stop].binding.variables.fast).toBe(phase2Last.fast);
+    }
+  });
+
+  it('Floyd 第二阶段沿用代码里的 slow/fast，不发明 pre1/pre2', () => {
+    for (const raw of VALID_INPUTS) {
+      const steps = buildStepsFor('floyd', parseOrDefault(raw));
+      const phase2 = steps.filter((step) => step.binding.anchorIds.some((id) => id === 'phase2' || id.startsWith('sync-step')));
+      expect(phase2.length).toBeGreaterThan(0);
+      for (const step of phase2) {
+        expect(Object.keys(step.binding.variables).sort()).toEqual(['fast', 'slow']);
+        expect(step.narration).not.toContain('pre1');
+        expect(step.narration).not.toContain('pre2');
+      }
+    }
+    expect(buildStepsFor('floyd', parseOrDefault(DEFAULT_SAMPLE)).some((step) => step.title.includes('pre1'))).toBe(false);
+  });
+
+  // B04-C011 / AC-023：read 不得夹带独立的 count 写回。
+  it('值域二分把 mid 计算单独成 calculate 帧，且扫描读取与 count 写回分成两步', () => {
+    for (const raw of VALID_INPUTS) {
+      const steps = buildStepsFor('value-range', parseOrDefault(raw));
+      const mids = steps.filter((step) => step.title.startsWith('取中点'));
+      expect(mids.length).toBeGreaterThan(0);
+      for (const step of mids) {
+        expect(step.operation).toBe('calculate');
+        expect(step.binding.anchorIds).toContain('mid');
+        // calculate 帧不得提前开始扫描：count 尚未改变。
+        expect(Number(step.frame.metrics?.find((metric) => metric.label === 'count')?.value)).toBe(0);
+      }
+
+      const updates = steps.filter((step) => step.operation === 'update' && step.title.startsWith('count 写回'));
+      expect(updates.length).toBeGreaterThan(0);
+      for (const update of updates) {
+        const previous = steps[steps.indexOf(update) - 1];
+        expect(previous.operation).toBe('read');
+        expect(previous.title.startsWith('扫描 nums[')).toBe(true);
+        // 读帧的 count 保持旧值，写回帧才出现加减一。
+        expect(Number(previous.frame.metrics?.find((metric) => metric.label === 'count')?.value)).toBe(
+          Number(update.frame.metrics?.find((metric) => metric.label === 'count')?.value) - 1
+        );
+        expect(update.binding.anchorIds).toContain('scan');
+      }
+
+      // 每个 count 写回帧都带算式旁注，读帧不夹带写回。
+      for (const update of updates) {
+        expect(update.description).toMatch(/count\s*=\s*\d+\s*\+\s*1/);
+      }
+    }
+  });
+
+  it('值域二分在区间收敛后显式给出 while 终止判断，且不预取答案', () => {
+    for (const raw of VALID_INPUTS) {
+      const steps = buildStepsFor('value-range', parseOrDefault(raw));
+      const lastLoop = steps.filter((step) => step.title.startsWith('区间收缩为')).pop();
+      const stopIndex = steps.findIndex((step) => step.title.startsWith('循环结束'));
+      const doneIndex = steps.findIndex((step) => step.operation === 'done');
+      expect(stopIndex).toBeGreaterThan(-1);
+      expect(stopIndex).toBe(doneIndex - 1);
+      expect(steps[stopIndex].operation).toBe('compare');
+      expect(steps[stopIndex].binding.anchorIds).toContain('while');
+      // 终止帧沿用最后一次收缩后的 low/high，不提前交出答案。
+      expect(steps[stopIndex].binding.variables.low).toBe(lastLoop?.binding.variables.low);
+      expect(steps[stopIndex].binding.variables.high).toBe(lastLoop?.binding.variables.high);
+      expect(steps[stopIndex].binding.variables.low).toBe(steps[stopIndex].binding.variables.high);
+    }
   });
 });
 

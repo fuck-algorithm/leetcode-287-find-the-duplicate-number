@@ -7,6 +7,8 @@ export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
   retries: 0,
+  // 287 专属用例用「下一步」逐帧推进到末尾，分镜增长后默认 30s 不足。
+  timeout: 120_000,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: BASE_URL,

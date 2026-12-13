@@ -48,6 +48,8 @@ export type StepOperation =
   | 'init'
   | 'read'
   | 'compare'
+  | 'calculate'
+  | 'update'
   | 'swap'
   | 'move'
   | 'insert'
