@@ -151,9 +151,13 @@ npm run qa:full   # guard + lint + type-check + build + test:coverage + test:e2e
 
 ## 线上验收（GitHub Pages）
 
-- 部署提交：`9b63a87`（工作流 `Deploy to GitHub Pages` 的 build-and-deploy job 成功）
-- 线上首页加载的构建资源：`/leetcode-287-find-the-duplicate-number/assets/index-*.js`（每次部署都会更新哈希）
-- 浏览器实测：两解法切换、逐帧步进、末帧答案（样例 1 得 2）、二维码 200、无 JS 报错
+- 部署提交：`e025c5d`（工作流 `Deploy to GitHub Pages` run `49138508091`，build-and-deploy job 全步骤 success）
+- 线上首页 HTTP 200，加载本次构建资源 `/leetcode-287-find-the-duplicate-number/assets/index-DszxxG6t.js`（哈希与本地 `dist/` 一致）
+- 浏览器实测（缓存 chromium，1920×1080）：
+  - Floyd 共 35 步；`Step 22` 为「第一阶段结束：slow 与 fast 已经重合」`比较` 徽标、绑定 `while`；`Step 34` 为「第二阶段结束：两指针在入口重逢」`比较`、绑定 `phase2`；此后才 `match`/`done`。
+  - 第二阶段每轮先出现「第 N 轮开始：slow 和 fast 还没重逢」`比较`，再 `slow 跳一格`、`fast 跳一格`；标题与解说均不再出现 `pre1`/`pre2`。
+  - 值域二分共 23 步：2 个 `calculate`（`取中点 mid = 2`，指标 `count` 为 0，未提前扫描）、4 个 `update`（`count 写回`）、`Step 22` 为「循环结束：low = high = 2」`比较`。
+  - 控制台无页面脚本错误；仅 `api.github.com/repos/...` 匿名 Star 请求 403（GitHub 未认证限流，页面按设计回退显示 0，非本轮回归）。
 
 ## 最终结论
 
